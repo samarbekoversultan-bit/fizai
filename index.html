@@ -184,6 +184,11 @@
             </div>
             <div class="flex items-center gap-2 md:gap-3 shrink-0">
                 <span class="hidden lg:inline-block text-xs bg-primary/20 text-primary-light px-3 py-1 rounded-full border border-primary/30">Школьный курс</span>
+                <!-- Серия дней (daily.js) -->
+                <button id="daily-streak-pill" type="button" title="Серия дней"
+                        class="hidden text-xs bg-orange-500/15 hover:bg-orange-500/25 text-orange-300 px-2.5 py-1.5 rounded-full border border-orange-500/30 transition-all items-center gap-1 shrink-0">
+                    <span>🔥</span><span id="daily-streak-count" class="font-semibold">0</span>
+                </button>
                 <!-- Выбор языка -->
                 <div class="relative">
                     <button id="lang-btn" onclick="toggleLangMenu(event)" title="Выбрать язык"
@@ -281,6 +286,8 @@
                     </div>
                 </div>
 
+                <!-- Задача дня, серия и достижения (daily.js) -->
+                <div id="daily-card" class="scroll-mt-4"></div>
 
                 <!-- Счётчик посетителей (Firebase) -->
                 <div class="bg-gradient-to-r from-emerald-500/10 via-dark-800 to-primary/10 border border-dark-600 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -928,7 +935,7 @@
 
         // --- Сбор строк для перевода ---
         function collectDomTexts() {
-            const skipIds = new Set(['formulas-grid', 'calculators-grid', 'quiz-card', 'lang-menu']);
+            const skipIds = new Set(['formulas-grid', 'calculators-grid', 'quiz-card', 'daily-card', 'lang-menu']);
             const items = [];
             const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT, {
                 acceptNode(node) {
@@ -981,6 +988,7 @@
                 if (hasRu(q.q)) set.add(norm(q.q));
                 q.options.forEach(o => { if (hasRu(o)) set.add(norm(o)); });
             });
+            (window.FIZAI_DAILY_KEYS || []).forEach(s => { if (hasRu(s)) set.add(norm(s)); });
             return set;
         }
 
@@ -1100,6 +1108,7 @@
             if (typeof renderQuiz === 'function') renderQuiz();
             if (typeof renderQuizStats === 'function') renderQuizStats();
             if (typeof renderLeaderboard === 'function') renderLeaderboard();
+            if (typeof window.renderDaily === 'function') window.renderDaily();
             const chat = document.getElementById('chat-container');
             if (chat && chat.dataset.greeting === '1') chat.innerHTML = typeof welcomeHTML === 'function' ? welcomeHTML() : greetingHTML();
             if (chat && chat.dataset.greeting === 'cleared') chat.innerHTML = clearedHTML();
@@ -6557,6 +6566,8 @@ Interface language: English. The whole app is now in English, so always answer t
             </div>
         </div>
     </div>
+    <script src="daily.js"></script>
+
     <!-- Баннер установки PWA -->
     <div id="pwa-install-banner" class="hidden fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-dark-800 border border-primary/40 rounded-2xl shadow-2xl px-4 py-3 flex items-center gap-3 max-w-sm">
         <div class="w-9 h-9 rounded-xl bg-primary/20 text-primary-light flex items-center justify-center shrink-0">

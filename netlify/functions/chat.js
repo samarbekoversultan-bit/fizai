@@ -11,7 +11,7 @@
 //  Браузер обращается к /.netlify/functions/chat, ключ посетителям не виден.
 // =====================================================================
 
-const https = require('https');
+import https from 'node:https';
 
 // Одно TLS-соединение на несколько запросов — экономит ~100–200 мс на каждом
 const httpsAgent = new https.Agent({ keepAlive: true, maxSockets: 16 });
@@ -93,11 +93,10 @@ const CORS_HEADERS = {
 };
 
 function send(statusCode, bodyObject) {
-    return {
-        statusCode: statusCode,
-        headers: CORS_HEADERS,
-        body: typeof bodyObject === 'string' ? bodyObject : JSON.stringify(bodyObject)
-    };
+    // У ответов 204 тела быть не может
+    const body = statusCode === 204 ? null
+        : (typeof bodyObject === 'string' ? bodyObject : JSON.stringify(bodyObject));
+    return new Response(body, { status: statusCode, headers: CORS_HEADERS });
 }
 
 // Универсальный POST через встроенный https (без сторонних зависимостей)
@@ -300,12 +299,14 @@ function openAiLike(text, model, provider) {
     };
 }
 
-exports.handler = async function (event) {
+// Netlify Functions v2: адрес остаётся прежним — /.netlify/functions/chat
+export default async function handler(req) {
+    const method = req.method;
     // Предварительный запрос (CORS)
-    if (event.httpMethod === 'OPTIONS') return send(204, '');
+    if (method === 'OPTIONS') return send(204, '');
 
     // Проверка доступности функции (GET) — удобно для диагностики деплоя
-    if (event.httpMethod === 'GET') {
+    if (method === 'GET') {
         return send(200, {
             ok: true,
             status: 'function deployed',
@@ -314,7 +315,7 @@ exports.handler = async function (event) {
         });
     }
 
-    if (event.httpMethod !== 'POST') {
+    if (method !== 'POST') {
         return send(405, { error: { message: 'Разрешены только POST-запросы' } });
     }
 
@@ -327,17 +328,15 @@ exports.handler = async function (event) {
     // --- Защита от чужих доменов: разрешаем только ваш сайт ---
     const allowedOrigin = (process.env.ALLOWED_ORIGIN || '').trim();
     if (allowedOrigin) {
-        const origin = event.headers.origin || event.headers.referer || '';
+        const origin = req.headers.get('origin') || req.headers.get('referer') || '';
         if (origin.indexOf(allowedOrigin) !== 0) {
             return send(403, { error: { message: 'Запрос с чужого домена запрещён' } });
         }
     }
 
     // --- Разбор и проверка тела запроса ---
-    let rawBody = event.body || '';
-    if (event.isBase64Encoded) {
-        try { rawBody = Buffer.from(rawBody, 'base64').toString('utf8'); } catch (e) { rawBody = ''; }
-    }
+    let rawBody = '';
+    try { rawBody = await req.text(); } catch (e) { rawBody = ''; }
     let payload;
     try {
         payload = JSON.parse(rawBody || '{}');
@@ -445,7 +444,7 @@ exports.handler = async function (event) {
         try {
             const r = await callGroq({ model: groqModel, messages: guarded, max_tokens: groqMax });
             if (r.status >= 200 && r.status < 300) {
-                return { statusCode: r.status, headers: CORS_HEADERS, body: r.body };
+                return new Response(r.body, { status: r.status, headers: CORS_HEADERS });
             }
             let gData = null;
             try { gData = JSON.parse(r.body || '{}'); } catch (e) { gData = null; }
@@ -460,4 +459,4 @@ exports.handler = async function (event) {
     return send(status, {
         error: { message: lastError && lastError.message ? lastError.message : 'ИИ временно недоступен' }
     });
-};
+}

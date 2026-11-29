@@ -1,5 +1,5 @@
-const CACHE_NAME = 'fizai-v2';
-const PRECACHE = ['/', '/index.html', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/quiz-extra.js'];
+const CACHE_NAME = 'fizai-v3';
+const PRECACHE = ['/', '/index.html', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/quiz-extra.js', '/daily.js'];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
