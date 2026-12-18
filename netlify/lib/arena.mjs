@@ -18,7 +18,15 @@ const LEASE_MS = 18_000;
 const RETAIN_MS = 15 * 60_000;
 const initial = () => ({ players: {}, queue: {}, games: {}, last: {} });
 const blank = name => ({ name, elo: 1000, wins: 0, losses: 0, draws: 0 });
-const profile = player => ({ ...player, level: level(player.elo) });
+const PLACEMENTS = 10;
+// Ranked counters already exclude friendlies and void games, including legacy records.
+const played = p => p.wins + p.losses + p.draws;
+const placed = p => played(p) >= PLACEMENTS;
+function profile(p) {
+  const { name, wins, losses, draws } = p;
+  const stats = { name, wins, losses, draws, placements: Math.min(played(p), PLACEMENTS) };
+  return placed(p) ? { ...stats, elo: p.elo, level: level(p.elo) } : stats;
+}
 const waitingRange = (item, now) => 150 + Math.floor((now - item.since) / 10_000) * 100;
 const score = (game, i) => game.choices[i].reduce((n, option, j) => n + Number(option === game.questions[j].answer), 0);
 const other = i => 1 - i;
@@ -89,7 +97,7 @@ function pair(db, uid, now) {
 function snapshot(db, user, game, now, error) {
   const uid = user.id;
   const me = db.players[uid] || blank(user.name);
-  const view = { now, me: profile(me), levels: LEVELS, error };
+  const view = { now, me: profile(me), placementTotal: PLACEMENTS, levels: LEVELS, error };
   const slot = db.queue[uid];
   if (slot) {
     view.waiting = { ...slot, range: waitingRange(slot, now) };
@@ -97,7 +105,7 @@ function snapshot(db, user, game, now, error) {
   }
   if (!game) {
     const ranks = Object.entries(db.players)
-      .filter(([,p]) => p.wins + p.draws + p.losses)
+      .filter(([,p]) => placed(p))
       .sort(([a,x],[b,y]) => y.elo - x.elo || y.wins - x.wins || a.localeCompare(b));
     view.position = ranks.findIndex(([key]) => key === uid) + 1;
     view.me.challenger = view.me.level === 10 && view.position > 0 && view.position <= 1000;
@@ -109,15 +117,19 @@ function snapshot(db, user, game, now, error) {
   const count = game.choices[i].length;
   const info = view.game = {
     id: game.id, start: game.start, end: game.end, grade: game.grade, ranked: game.ranked,
-    opponent: game.players[j], count, theirs: game.choices[j].length, total: game.questions.length
+    opponent: profile(game.players[j]), count, theirs: game.choices[j].length, total: game.questions.length
   };
   if (game.done) {
     const { winner, delta, quitter, empty, points } = game.done;
     info.result = {
       status: empty ? 'void' : winner < 0 ? 'draw' : winner === i ? 'win' : 'loss',
-      quit: quitter >= 0, delta: i ? -delta : delta, mine: points[i], theirs: points[j],
+      quit: quitter >= 0, mine: points[i], theirs: points[j],
       review: game.questions.map((q, index) => ({ ...q, choice: game.choices[i][index] ?? null }))
     };
+    if (game.ranked && !empty && placed(me)) {
+      if (!placed(game.players[i])) info.result.placed = true;
+      else info.result.delta = i ? -delta : delta;
+    }
   } else if (now >= game.start && count < game.questions.length) {
     const { topic, given, find, unit, options } = game.questions[count];
     info.question = { topic, given, find, unit, options };

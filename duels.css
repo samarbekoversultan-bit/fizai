@@ -5,7 +5,30 @@
 .duel-mobile-grid {grid-template-columns:repeat(6,minmax(0,1fr))}
 .duel-mobile-grid button {min-width:0}
 .duel-mobile-grid button span {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:440px){#mnav-calculators span{font-size:0} #mnav-calculators span:after{content:'Кальк.';font-size:10px}html[lang=en] #mnav-calculators span:after{content:'Calc.'}}
+#nav-duels .duel-tag {margin-left:auto}
+#mnav-duels {position:relative}
+.duel-mobile-new {position:absolute;top:4px;left:50%;margin-left:5px;font:800 8px/1.4 sans-serif;color:#0c2333;background:#62e5ec;border-radius:5px;padding:0 3px}
+@media(max-width:767px){
+  main>header {box-sizing:content-box;padding-top:env(safe-area-inset-top)}
+  #current-title {white-space:normal;font-size:15px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  body>nav {padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+  .duel-mobile-grid {grid-template-columns:1.1fr .7fr 1.25fr 1fr 1fr 1fr}
+  .duel-mobile-grid .mnav-btn {min-height:58px;gap:6px;line-height:1.15;font-weight:600}
+  .duel-mobile-grid .mnav-btn.text-primary-light {background:#818cf817;box-shadow:inset 0 3px currentColor}
+  .duel-mobile-grid i {font-size:17px;line-height:1.25}
+  #mnav-calculators span {font-size:0}
+  #mnav-calculators span:after {content:'Кальк.';font-size:10px}
+  html[lang=en] #mnav-calculators span:after {content:'Calc.'}
+  main>header :is(#theme-btn,#auth-header-btn,#lang-btn) {min-width:40px;min-height:40px;justify-content:center}
+  #auth-header-label {max-width:116px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:480px){
+  #lang-btn #lang-current {display:none}
+  #lang-btn {gap:5px;padding:0 8px}
+  #lang-menu {position:fixed;top:100%;right:12px}
+  #view-dashboard>div:first-child {padding:16px}
+  #view-dashboard .duel-new {min-height:38px}
+}
 
 #view-duels {
   --ink:#f4f6ff; --muted:#acb9cf; --line:#2c3850; --bg:#121b2c; --well:#0c1322;
@@ -37,6 +60,12 @@ html.light #view-duels {
 .d-intro h2 small {font-size:16px;color:#b2bbda;font-weight:600;letter-spacing:.04em}
 .d-meter {height:6px;border-radius:10px;overflow:hidden;background:#64739150;margin:10px 0}
 .d-meter i {display:block;height:100%;background:linear-gradient(to right,#8578ff,#5ee7e9);border-radius:inherit}
+.d-placements {height:8px;border-radius:3px;mask-image:repeating-linear-gradient(90deg,black 0 calc(10% - 3px),transparent calc(10% - 3px) 10%)}
+.d-progress {color:var(--cyan);font-size:17px}
+.d-game-info #d-clock,.d-board .d-line b {white-space:nowrap}
+.d-player,.d-player>div,.d-board strong,.d-given,.d-option,.d-review {min-width:0;overflow-wrap:anywhere}
+.d-option span {flex-shrink:0}
+#duel-join {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .d-stats {display:grid;grid-template-columns:1fr 1fr;gap:14px 28px;text-align:center;font-size:12px;color:#bdc7dc;margin-left:auto}
 .d-stats b {display:block;font-size:20px;color:#fff}
 .d-level {display:inline-grid;place-items:center;flex-shrink:0;background:#11192d;border:2px solid var(--rank);border-radius:50%;color:var(--rank);width:32px;height:32px;font-weight:800}
@@ -116,13 +145,15 @@ html.light #view-duels {
   .d-rank {padding:16px 14px;gap:12px}
   .d-orbit {flex-basis:34%}
   .d-stats {flex-basis:100%;grid-template-columns:repeat(4,1fr);gap:5px;border-top:1px solid #ffffff1c;padding-top:10px;font-size:11px}
-  .d-intro {font-size:11px}
+  .d-intro {min-width:0;font-size:12px}
+  #duel-stage .d-intro h2 {font-size:28px}
+  .d-intro h2 small {font-size:14px}
   .d-intro .d-kicker {font-size:10px}
-  .d-modes,.d-options {grid-template-columns:minmax(0,1fr)}
+  .d-modes {grid-template-columns:minmax(0,1fr)}
   .d-grade {gap:6px 10px;font-size:13px}
   .d-bands {grid-template-columns:repeat(2,minmax(0,1fr))}
   .d-modes article {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px}
-  .d-modes article :is(p,button,form) {grid-column:1/-1}
+  .d-modes article > :is(p,button,form) {grid-column:1/-1}
   .d-icon {margin:0;width:38px;height:38px;font-size:17px}
   #duel-stage h3 {font-size:18px}
   .d-modes article p {padding:0}
@@ -131,18 +162,49 @@ html.light #view-duels {
   .d-player strong {font-size:15px;margin:0;grid-column:1/-1;text-align:center}
   .d-player .d-level {width:25px;height:25px}
   .d-options {gap:8px}
-  .d-option {min-height:48px;padding:8px 12px}
+  .d-option {min-height:56px;padding:8px;gap:7px;font-size:15px}
+  .d-option span {width:23px;height:26px;font-size:12px}
+  .d-task h2 {margin:4px 0 12px}
+  #duel-stage .d-task h2 {font-size:19px}
+  .d-task .d-kicker {font-size:11px}
+  .d-task .d-meter {margin-bottom:10px}
+  #duel-stage .d-modes p {line-height:1.4}
+  .d-friendly .d-small {white-space:nowrap}
+  .d-center {gap:12px}
+  .d-finish .d-line {flex-wrap:wrap;justify-content:center}
+  .d-rules {padding:14px}
   .d-given {padding:12px;margin-bottom:12px}
-  .d-task .d-meter {margin-bottom:14px}
   .d-game-info {font-size:12px}
   .d-board .d-line {font-size:12px;gap:8px}
-  #duel-stage input {font-size:16px}
+  #duel-stage :is(input,select) {font-size:16px;min-height:46px;padding:9px}
+  #duel-code {letter-spacing:.03em}
+}
+@media(max-width:405px){
+  .d-grade label {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .d-grade span {font-size:12px}
 }
 @media(max-width:390px){
-  .d-grade label {display:none}
-  .d-grade span {font-size:12px}
   .d-panel {padding:13px}
   .d-small {padding:8px}
   .d-rank {gap:7px}
   .d-orbit span {font-size:22px}
+}
+@media(max-width:360px){
+  #current-title {font-size:clamp(12px,4vw,14px)}
+  main>header {padding-inline:8px;gap:5px}
+  main>header>div {gap:5px}
+  .d-rank {padding:12px 10px}
+  .d-orbit {flex-basis:28%}
+  .d-player .d-level {display:none}
+  .d-player {grid-template-columns:minmax(0,1fr);text-align:center}
+  .d-grade span {font-size:11px}
+  .d-option {font-size:14px;gap:5px}
+  .d-option span {width:20px}
+  #duel-stage h3 {font-size:16px}
+  .d-bands div {gap:5px;font-size:12px}
+  #duel-join {grid-template-columns:minmax(0,1fr)}
+  .duel-mobile-new {left:auto;right:2px;top:3px}
+}
+@media(hover:none){
+  .d-option:hover:not(.d-chosen) {background:var(--well);border-color:var(--line)}
 }

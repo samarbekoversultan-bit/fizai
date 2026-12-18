@@ -62,7 +62,7 @@ test('only level 10 players in the top 1000 are Challengers', async () => {
   const { waiting } = await search(a);
   await ask(a,'cancel',{slot:waiting.id});
   const p = store.db.players[a.id];
-  p.elo = 2000; p.wins = 1;
+  p.elo = 2000; p.wins = 10;
   assert.equal((await ask(a)).me.challenger,false);
   p.elo++;
   assert.equal((await ask(a)).me.challenger,true);
@@ -104,7 +104,7 @@ test('concurrent search creates one game, identical problems, no answers, no lea
   assert.equal((await ask(a)).game.count,1);
 });
 
-test('full match, simultaneous final answers and idempotent ELO settlement', async () => {
+test('full placement match, simultaneous final answers and idempotent ELO settlement', async () => {
   const { start, ask, store } = fixture();
   const game = await start();
   const questions = store.db.games[game].questions;
@@ -117,18 +117,74 @@ test('full match, simultaneous final answers and idempotent ELO settlement', asy
   for (let i=0;i<3;i++) {
     const x=await ask(a), y=await ask(b);
     assert.equal(x.game.result.mine,5);
-    assert.equal(x.game.result.delta,25);
-    assert.equal(x.me.elo,1025);
-    assert.equal(y.me.elo,975);
+    assert.equal(x.game.result.delta,undefined);
+    assert.equal(x.me.placements,1);
+    assert.equal(x.me.elo,undefined);
+    assert.equal(y.me.elo,undefined);
+    assert.equal(store.db.players[a.id].elo,1025);
+    assert.equal(store.db.players[b.id].elo,975);
     assert.equal(y.me.losses,1);
     assert.equal(y.game.result.review.length,5);
     assert.equal(x.game.result.review[0].answer,questions[0].answer);
   }
   const lobby = await ask(a,'dismiss',{game});
-  assert.equal(lobby.position,1);
-  assert.equal(lobby.top.length,2);
+  assert.equal(lobby.position,0);
+  assert.equal(lobby.top.length,0);
   assert.ok((await ask(b)).game.result);
-  assert.equal((await ask(a,'forfeit',{game})).me.elo,1025);
+  assert.equal((await ask(a,'forfeit',{game})).me.placements,1);
+});
+
+test('rating appears on match ten, normal deltas start at eleven', async () => {
+  const {ask, start, store} = fixture();
+  const initial = await ask(a);
+  assert.equal(initial.placementTotal,10);
+  assert.equal(initial.me.placements,0);
+  for (let n=1; n<=11; n++) {
+    const game = await start();
+    const pre = await ask(a);
+    if (n<=10) {
+      assert.equal(pre.me.elo,undefined);
+      assert.equal(pre.game.opponent.level,undefined);
+      assert.equal(pre.game.opponent.elo,undefined);
+    }
+    const loser = n%2 ? b : a;
+    await Promise.all([ask(loser,'forfeit',{game}),ask(loser,'forfeit',{game})]);
+    for (const player of [a,b]) {
+      const {me,game:done} = await ask(player);
+      assert.equal(me.placements,Math.min(10,n));
+      assert.equal(me.wins+me.losses,n);
+      assert.equal(!!done.result.placed,n===10);
+      assert.equal(typeof done.result.delta==='number',n>10);
+      if (n<10) {
+        assert.equal(me.elo,undefined);
+        assert.equal(me.level,undefined);
+      } else {
+        assert.equal(me.elo,store.db.players[player.id].elo);
+        assert.equal(me.level,level(me.elo));
+      }
+      const lobby=await ask(player,'dismiss',{game});
+      assert.equal(lobby.top.length,n<10 ? 0 : 2);
+      assert.equal(lobby.position>0,n>=10);
+    }
+  }
+});
+
+test('legacy players keep ranked history and old match snapshots cannot expose provisional Elo', async () => {
+  const {ask, search, store} = fixture();
+  await search(a);
+  Object.assign(store.db.players[a.id],{wins:3,draws:3,losses:4,elo:990});
+  const {game}=await search(b);
+  assert.equal(game.opponent.elo,990);
+  Object.assign(store.db.games[game.id].players[1],{level:4,elo:1000});
+  const view=await ask(a);
+  assert.equal(view.game.opponent.elo,undefined);
+  assert.equal(view.game.opponent.level,undefined);
+  await ask(b,'forfeit',{game:game.id});
+  assert.equal((await ask(a)).game.result.delta,change(990,1000,1));
+  const lobby=await ask(b,'dismiss',{game:game.id});
+  assert.equal(lobby.position,0);
+  assert.equal(lobby.top.length,1);
+  assert.equal(lobby.top[0].name,a.name);
 });
 
 test('class and Elo constraints, expanding search, heartbeat, cancellation and stale slots', async () => {
@@ -164,7 +220,9 @@ test('friend rooms cannot be stolen by a third player and do not affect rating',
   const win = await ask(b);
   assert.equal(win.game.result.status,'win');
   assert.equal(win.me.wins,0);
-  assert.equal(win.me.elo,1000);
+  assert.equal(win.me.elo,undefined);
+  assert.equal(win.me.placements,0);
+  assert.equal(win.game.result.delta,undefined);
 });
 
 test('deadlines settle without a connected opponent, both idle voids, forfeit awards once', async () => {
@@ -178,7 +236,8 @@ test('deadlines settle without a connected opponent, both idle voids, forfeit aw
     advance(90001);
     const y = await ask(b,'answer',{game,index:mode==='draw'?1:0,choice});
     assert.equal(y.game.result.status,mode==='idle'?'void':mode==='draw'?'draw':'loss');
-    assert.equal((await ask(a)).me.elo,['idle','draw'].includes(mode)?1000:1025);
+    assert.equal((await ask(a)).me.placements,mode==='idle'?0:1);
+    assert.equal(store.db.players[a.id].elo,['idle','draw'].includes(mode)?1000:1025);
     advance(901_000);
     assert.equal((await ask(a)).game,undefined);
   }
@@ -232,6 +291,9 @@ test('real Netlify Blobs emulator and signed local Firebase fixtures, isolated f
   const second = await send('bob',{action:'search',grade:7});
   assert.ok(second.body.game.ranked);
   const third = await send('alice',{action:'forfeit',game:second.body.game.id});
-  assert.equal(third.body.me.elo,975);
-  assert.equal((await send('bob',{action:'state'})).body.me.elo,1025);
+  assert.equal(third.body.me.elo,undefined);
+  assert.equal(third.body.me.placements,1);
+  const bob = await send('bob',{action:'state'});
+  assert.equal(bob.body.me.elo,undefined);
+  assert.equal(bob.body.me.placements,1);
 });

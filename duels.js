@@ -25,16 +25,21 @@
     return Math.floor(n/60) + ':' + String(n%60).padStart(2,'0');
   };
 
+  const calibration = () => t('Калибровка','Placement','Калибрлеу');
+  const total = () => data?.placementTotal ?? 10;
+  const progress = () => (data?.me.placements ?? 0) + ' / ' + total();
+  const ranked = p => Number.isFinite(p?.elo) && !!p.level;
   function rankHeader() {
     const p = data?.me;
     const levels = data?.levels || startLevels;
-    const elo = p?.elo ?? 1000, level = p?.level ?? 4;
+    const ready = ranked(p);
+    const {elo, level} = p || {};
     const min = levels[level-1], next = levels[level];
-    const pct = next ? (elo-min)*100/(next-min) : 100;
-    const summary = p ? esc(p.name) + ' · ' + t('Рейтинг дуэлей','Duel rating','Дуэль рейтингі')
-      : t('Стартовый рейтинг','Starting rating','Бастапқы рейтинг');
+    const pct = !ready ? (p?.placements ?? 0)*100/total() : next ? (elo-min)*100/(next-min) : 100;
+    const summary = (p ? esc(p.name) + ' · ' : '') +
+      (ready ? t('Рейтинг дуэлей','Duel rating','Дуэль рейтингі') : calibration());
     return `<header class="d-rank">
-      <div class="d-orbit" style="--rank:${paint(level)}">
+      <div class="d-orbit" aria-hidden="true" style="--rank:${ready ? paint(level) : '#68edf5'}">
         <svg viewBox="0 0 196 155" fill="none" aria-hidden="true">
           <g stroke="currentColor" stroke-width="1.4">
             <ellipse cx="98" cy="77" rx="103" ry="36" transform="rotate(-34 98 77)" opacity=".7"/>
@@ -46,13 +51,14 @@
           <circle cx="98" cy="77" r="47" stroke="#2f3859" stroke-width="6" fill="#10182b"/>
           <circle cx="98" cy="77" r="47" stroke="var(--rank)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${pct} 100" pathLength="100" transform="rotate(-90 98 77)"/>
         </svg>
-        <span>${level}<small>${t('УРОВЕНЬ','LEVEL','ДЕҢГЕЙ')}</small></span>
+        <span>${ready ? `${level}<small>${t('УРОВЕНЬ','LEVEL','ДЕҢГЕЙ')}</small>` : '?'}</span>
       </div>
       <div class="d-intro">
         <div class="d-kicker">${summary}</div>
-        <h2>${elo} <small>ELO</small></h2>
-        <div class="d-meter"><i style="width:${pct}%"></i></div>
-        <div>${next ? t(`До уровня ${level+1} ещё ${next-elo} ELO`,`${next-elo} ELO to level ${level+1}`,`${level+1}-деңгейге дейін ${next-elo} ELO`) :
+        <h2>${ready ? `${elo} <small>ELO</small>` : `${progress()} <small>${t('матчей','matches','матч')}</small>`}</h2>
+        <div class="d-meter ${ready ? '' : 'd-placements'}"><i style="width:${pct}%"></i></div>
+        <div>${!ready ? t('Сыграй 10 дуэлей на рейтинг, чтобы узнать свой ELO.','Complete 10 ranked duels to get your rating.','Рейтинг 10 рейтингтік дуэльден кейін беріледі.') :
+          next ? t(`До уровня ${level+1} ещё ${next-elo} ELO`,`${next-elo} ELO to level ${level+1}`,`${level+1}-деңгейге дейін ${next-elo} ELO`) :
           p?.challenger ? '★ Challenger · Top 1000' : t('Максимальный уровень','Maximum level','Ең жоғары деңгей')}</div>
       </div>
       ${p ? `<div class="d-stats">${[
@@ -76,13 +82,13 @@
       <article class="d-panel d-ranked">
         <div class="d-icon"><i class="fa-solid fa-bolt"></i></div>
         <h3>${t('Рейтинговая дуэль','Ranked duel','Рейтингтік дуэль')}</h3>
-        <p>${t('Найдём соперника из твоего класса с близким ELO. Победит тот, кто решит больше задач.','Play someone in your grade with similar Elo. Most correct answers wins.','Сыныбыңнан ELO ұпайы жақын қарсылас табамыз. Кім көп есеп шығарса, сол жеңеді.')}</p>
+        <p>${t('Подберём соперника по классу и уровню игры. Кто решит больше задач, тот победит.','Play someone in your grade with similar skill. Most correct answers wins.','Сыныбыңнан деңгейі жақын қарсылас табамыз. Кім көп есеп шығарса, сол жеңеді.')}</p>
         ${button(signed?'search':'login',signed?t('Найти соперника','Find opponent','Қарсылас табу'):t('Войти и играть','Sign in to play','Кіріп ойнау'),'d-primary')}
       </article>
       <article class="d-panel d-friendly">
         <div class="d-icon"><i class="fa-solid fa-user-group"></i></div>
         <h3>${t('Игра с другом','Play a friend','Досыңмен ойна')}</h3>
-        <p>${t('Поделись кодом комнаты. Класс выбирает создатель. Рейтинг не меняется.','Share a room code. The host picks the grade. No Elo changes.','Бөлме кодын бөліс. Сыныпты бөлме иесі таңдайды. Рейтинг өзгермейді.')}</p>
+        <p>${t('Отправь другу код или ссылку. Матч не влияет на калибровку и рейтинг.','Share a code or link. This match won’t affect placements or Elo.','Кодты не сілтемені бөліс. Ойын калибрлеу мен рейтингке әсер етпейді.')}</p>
         ${button(signed?'invite':'login',t('Создать комнату','Create room','Бөлме ашу'),'d-secondary')}
         <form class="d-line" id="duel-join">
           <input id="duel-code" value="${esc(code)}" required maxlength="8" minlength="8" autocomplete="off" spellcheck="false" placeholder="${roomCode}" aria-label="${roomCode}"/>
@@ -92,9 +98,9 @@
     </div>
     <details class="d-panel d-rules">
       <summary>${t('Как меняется ELO · 10 уровней','Elo rules · 10 levels','ELO ережесі · 10 деңгей')}</summary>
-      <p>${t('Все начинают с 1000 ELO. При равном рейтинге победа даёт 25, поражение снимает 25. Победа над более сильным соперником ценится выше. При ничьей более слабый может получить очки. Минимум — 100. Квизы и задача дня учитываются отдельно.',
-      'Start at 1000 Elo. Even opponents gain or lose 25. Beat a stronger player to earn more. A draw can favor the lower-rated player. Minimum 100. Quizzes and daily challenges are separate.',
-      'Бастапқы ұпай — 1000 ELO. Тең қарсыластар жеңгенде 25 ұпай алады, жеңілсе 25 жоғалтады. Күшті қарсыласты жеңсең, көбірек аласың. Тең ойында рейтингі төмен ойыншы ұпай алуы мүмкін. Ең азы — 100. Квиздер мен күн есебі бөлек саналады.')}</p>
+      <p>${t('Первые 10 рейтинговых дуэлей определяют твой ELO и уровень. Ничьи учитываются, отменённые матчи и игры с друзьями пропускаются. При равном рейтинге победа даёт 25 очков, поражение снимает 25. Победа над более сильным соперником ценится выше.',
+      'Your first 10 ranked duels determine your Elo and level. Draws count. Friendly and void games do not. Even opponents gain or lose 25. Beat a stronger player to earn more.',
+      'Алғашқы 10 рейтингтік дуэль ELO ұпайың мен деңгейіңді анықтайды. Тең ойындар есептеледі. Достық және тоқтатылған ойындар есептелмейді. Тең қарсыластар жеңгенде 25 ұпай алады, жеңілсе 25 жоғалтады.')}</p>
       <p>${t('Если связь прервётся, вернись в «Дуэли» до конца таймера. Пропущенные задачи не дают баллов. Сдача означает поражение.',
       'If disconnected, reopen Duels before time runs out. Skipped problems earn no points. Resigning counts as a loss.',
       'Байланыс үзілсе, уақыт біткенше орал. Өткізіп алған есепке ұпай берілмейді. Берілсең, жеңілесің.')}</p>
@@ -104,7 +110,7 @@
     ${data ? `<section class="d-panel d-board"><h3>${t('Лидеры дуэлей','Duel leaders','Дуэль көшбасшылары')}</h3>
       ${data.top.length ? data.top.map((p,i)=>`<div class="d-line ${p.self?'d-self':''}">
         <span>${i+1}</span>${badge(p.level)} <strong>${p.challenger?'★ ':''}${esc(p.name)}</strong><b>${p.elo} ELO</b></div>`).join('') :
-        `<p>${t('Сыграй первую рейтинговую дуэль, чтобы попасть в таблицу.','Play a ranked duel to join the leaderboard.','Кестеге кіру үшін рейтингтік дуэль ойна.')}</p>`}
+        `<p>${t('Здесь появятся игроки, прошедшие калибровку.','Players appear here after placement.','Мұнда калибрлеуден өткен ойыншылар көрінеді.')}</p>`}
     </section>` : ''}`;
   }
 
@@ -118,13 +124,15 @@
       ${button('copy', t('Скопировать ссылку','Copy link','Сілтемені көшіру'),'d-primary')}
       <input id="d-link" readonly aria-label="URL" hidden value="${esc(location.origin + location.pathname + '#duel=' + w.code)}">` :
       `<p>${t('Поиск расширяется каждые 10 секунд. Оставайся на этой странице.','Search expands every 10 seconds. Stay on this page.','Іздеу әр 10 секунд сайын кеңейеді. Осы бетте қал.')}</p>
-      <strong>${data.me.elo} ± <span id="d-range">${w.range}</span> ELO</strong>`}
+      <strong>${ranked(data.me) ? `${data.me.elo} ± <span id="d-range">${w.range}</span> ELO` : calibration() + ' · ' + progress()}</strong>`}
       ${button('cancel',t('Отменить','Cancel','Бас тарту'),'d-quiet')}
     </section>`;
   }
 
   const gameType = g => g.ranked ? t('Рейтинговая дуэль','Ranked duel','Рейтингтік дуэль') : t('Игра с другом','Friendly duel','Достық дуэлі');
-  const participant = (p, n) => `<div class="d-player">${badge(p.level)}<div><b>${esc(p.name)}</b><small>${p.elo} ELO</small></div><strong>${n}/5</strong></div>`;
+  const participant = (p, n) => `<div class="d-player">
+    ${ranked(p) ? badge(p.level) : '<span class="d-level" style="--rank:#a6b4d5">?</span>'}
+    <div><b>${esc(p.name)}</b><small>${ranked(p) ? p.elo + ' ELO' : calibration()}</small></div><strong>${n}/5</strong></div>`;
   function match(g) {
     const q = g.question;
     const header = `<div class="d-line d-game-info"><b>${gameType(g)} · ${gradeText(g.grade)}</b><strong id="d-clock" role="timer"></strong></div>
@@ -150,6 +158,15 @@
     </article>${quit}`;
   }
 
+  function ratingResult(g) {
+    const r = g.result;
+    if (!g.ranked || r.status === 'void') return `<p>${t('Рейтинг и калибровка без изменений','Rating and placements unchanged','Рейтинг пен калибрлеу өзгеріссіз')}</p>`;
+    if (!ranked(data.me)) return `<strong class="d-progress">${calibration()} · ${progress()}</strong>`;
+    const message = r.placed ? `<strong class="d-good">${t('Калибровка завершена! Твой первый рейтинг','Placement complete! Your first rating','Калибрлеу аяқталды! Алғашқы рейтингің')}</strong>` : '';
+    const delta = r.placed ? '' : `<strong class="${r.delta<0?'d-bad':'d-good'}">${r.delta ? (r.delta>0?'+':'')+r.delta : t('Без изменений','Unchanged','Өзгеріссіз')}</strong>`;
+    return `${message}<div class="d-line">${badge(data.me.level)} <b>${data.me.elo} ELO</b> ${delta}</div>`;
+  }
+
   function result(g) {
     const r = g.result;
     const title = {
@@ -162,9 +179,7 @@
       <div class="d-score">${r.mine} <span>:</span> ${r.theirs}</div>
       <p>${esc(data.me.name)} · ${esc(g.opponent.name)}</p>
       ${r.quit ? `<p>${r.status==='win'?t('Соперник сдался','Your opponent resigned','Қарсылас берілді'):t('Ты сдался','You resigned','Сен берілдің')}</p>` : ''}
-      <div class="d-line">${badge(data.me.level)} <b>${data.me.elo} ELO</b>
-        <strong class="${r.delta<0?'d-bad':'d-good'}">${r.delta ? (r.delta>0?'+':'')+r.delta : t('Без изменений','Unchanged','Өзгеріссіз')}</strong>
-      </div>
+      ${ratingResult(g)}
       ${button('dismiss',t('К дуэлям','Back to duels','Дуэльдерге оралу'),'d-primary')}
     </div>
     <div class="d-panel d-review"><h3>${t('Разбор задач','Solutions','Есептерді талдау')}</h3>
