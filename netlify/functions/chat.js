@@ -4,7 +4,7 @@
 //
 //  Настройка: Site configuration → Environment variables →
 //      GEMINI_API_KEY = ключ из https://aistudio.google.com/apikey
-//      GEMINI_MODEL   = gemini-3.8-flash   (необязательно)
+//      GEMINI_MODEL   = gemini-3.1-flash-lite   (необязательно)
 //      GEMINI_VISION_MODEL = gemini-flash-lite-latest (необязательно, для фото и PDF)
 //  Если GEMINI_API_KEY не задан, но задан GROQ_API_KEY — работает Groq.
 //
@@ -20,21 +20,27 @@ const GEMINI_API_KEY = String(process.env.GEMINI_API_KEY || '').trim();
 const GROQ_API_KEY = String(process.env.GROQ_API_KEY || '').trim();
 
 // Основная модель Gemini + запасные: у Gemini бывают ответы 503 «high demand»
-const GEMINI_MODEL = String(process.env.GEMINI_MODEL || 'gemini-flash-lite-latest').trim();
-const GEMINI_FALLBACKS = ['gemini-flash-latest', 'gemini-2.0-flash-lite', 'gemini-2.0-flash'];
+const GEMINI_MODEL = String(process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite').trim();
+const GEMINI_FALLBACKS = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest'];
 
 // Для фото нужна модель со зрением (vision). Lite-модель уже проверена на фото,
 // поэтому она идёт первой; остальные — запасные варианты.
 const GEMINI_VISION_MODEL = String(process.env.GEMINI_VISION_MODEL || GEMINI_MODEL).trim();
-const GEMINI_VISION_FALLBACKS = ['gemini-flash-latest', 'gemini-2.0-flash', 'gemini-flash-lite-latest', 'gemini-2.0-flash-lite'];
+const GEMINI_VISION_FALLBACKS = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest'];
 const MAX_IMAGE_DATA_URL = 5 * 1024 * 1024; // ~3,7 МБ самого файла — с запасом под лимит Netlify
+const GEMINI_TIMEOUT_MS = 12000;
+const GEMINI_TOTAL_TIMEOUT_MS = 15000;
+const GROQ_TIMEOUT_MS = 10000;
 
 // «Размышления» Gemini — главная причина долгого ожидания.
-// 0 = отвечать сразу, без скрытых рассуждений (можно изменить в Netlify:
-// GEMINI_THINKING_BUDGET = 0).
+// По умолчанию thinkingConfig не отправляется: новые lite-модели отвечают быстро
+// сами, а thinkingBudget: 0 они отклоняют с 400 INVALID_ARGUMENT.
+// При необходимости можно задать в Netlify: GEMINI_THINKING_BUDGET = 0.
 const GEMINI_THINKING_BUDGET = (function () {
-    const n = parseInt(process.env.GEMINI_THINKING_BUDGET, 10);
-    return isNaN(n) ? 0 : Math.max(0, n);
+    const raw = process.env.GEMINI_THINKING_BUDGET;
+    if (raw === undefined || raw === null || String(raw).trim() === '') return null;
+    const n = parseInt(raw, 10);
+    return isNaN(n) ? null : Math.max(0, n);
 })();
 
 // Ограничения, чтобы сайтом не пользовались как бесплатным ИИ-прокси
@@ -219,21 +225,37 @@ function toGeminiBody(messages, maxTokens, thinkingBudget) {
     return body;
 }
 
-function callGeminiOnce(model, messages, maxTokens, thinkingBudget) {
+function callGeminiOnce(model, messages, maxTokens, thinkingBudget, timeoutMs) {
     return postJson(
         GEMINI_HOST,
         '/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
         { 'x-goog-api-key': GEMINI_API_KEY },
-        toGeminiBody(messages, maxTokens, thinkingBudget)
+        toGeminiBody(messages, maxTokens, thinkingBudget),
+        timeoutMs || GEMINI_TIMEOUT_MS
     );
 }
 
-async function callGemini(model, messages, maxTokens) {
-    let r = await callGeminiOnce(model, messages, maxTokens, GEMINI_THINKING_BUDGET);
+function isApiKeyError(status, message) {
+    if (status !== 400 && status !== 401 && status !== 403) return false;
+    return /api key not valid|api_key_invalid|api key expired|invalid api key|api key.*(invalid|expired|not valid)/i.test(String(message || ''));
+}
 
-    // Не все модели понимают thinkingConfig — если 400, повторяем без него
-    if (r.status === 400) {
-        r = await callGeminiOnce(model, messages, maxTokens, null);
+async function callGemini(model, messages, maxTokens, timeoutMs) {
+    let r = await callGeminiOnce(model, messages, maxTokens, GEMINI_THINKING_BUDGET, timeoutMs);
+
+    // Если thinkingConfig задан явно, но модель его не понимает (400) —
+    // повторяем без него. Но если ошибка про сам ключ, повтор не поможет.
+    if (r.status === 400 && GEMINI_THINKING_BUDGET !== null) {
+        let firstMsg = '';
+        try { const d = JSON.parse(r.body || '{}'); firstMsg = (d && d.error && d.error.message) || ''; } catch (e) { firstMsg = ''; }
+        if (isApiKeyError(r.status, firstMsg)) {
+            const keyErr = new Error(String(firstMsg || 'API key not valid'));
+            keyErr.status = r.status;
+            keyErr.retryable = false;
+            keyErr.apiKeyError = true;
+            throw keyErr;
+        }
+        r = await callGeminiOnce(model, messages, maxTokens, null, timeoutMs);
     }
 
     let data = null;
@@ -245,6 +267,7 @@ async function callGemini(model, messages, maxTokens) {
         err.status = r.status;
         // 429/5xx — временные, имеет смысл пробовать следующую модель
         err.retryable = r.status === 429 || r.status >= 500;
+        if (isApiKeyError(r.status, msg)) err.apiKeyError = true;
         throw err;
     }
 
@@ -278,7 +301,8 @@ function callGroq(payload) {
         GROQ_HOST,
         GROQ_PATH,
         { 'Authorization': 'Bearer ' + GROQ_API_KEY },
-        payload
+        payload,
+        GROQ_TIMEOUT_MS
     );
 }
 
@@ -311,7 +335,11 @@ export default async function handler(req) {
             ok: true,
             status: 'function deployed',
             provider: GEMINI_API_KEY ? 'gemini' : (GROQ_API_KEY ? 'groq' : 'none'),
-            model: GEMINI_API_KEY ? GEMINI_MODEL : null
+            fallback: (GEMINI_API_KEY && GROQ_API_KEY) ? 'groq' : null,
+            model: GEMINI_API_KEY ? GEMINI_MODEL : (GROQ_API_KEY ? GROQ_MODELS[0] : null),
+            geminiFallbacks: GEMINI_API_KEY ? GEMINI_FALLBACKS : [],
+            thinkingBudget: GEMINI_THINKING_BUDGET,
+            groqModels: GROQ_API_KEY ? GROQ_MODELS : []
         });
     }
 
@@ -411,19 +439,28 @@ export default async function handler(req) {
     // --- Основной путь: Gemini (с перебором моделей) ---
     let lastError = null;
 
+    const withVision = hasAttachments(guarded);
+
     if (GEMINI_API_KEY) {
-        const withVision = hasAttachments(guarded);
         const chain = (withVision
             ? [GEMINI_VISION_MODEL, GEMINI_MODEL].concat(GEMINI_FALLBACKS, GEMINI_VISION_FALLBACKS)
             : [GEMINI_MODEL].concat(GEMINI_FALLBACKS)
         ).filter(function (m, i, arr) { return m && arr.indexOf(m) === i; });
 
+        const geminiDeadline = Date.now() + GEMINI_TOTAL_TIMEOUT_MS;
         for (let i = 0; i < chain.length; i++) {
+            const remaining = geminiDeadline - Date.now();
+            if (remaining < 1500) break; // общий лимит на Gemini — дальше быстрый резерв
             try {
-                const text = await callGemini(chain[i], guarded, Math.min(maxTokens, GEMINI_MAX_TOKENS));
+                const text = await callGemini(
+                    chain[i], guarded, Math.min(maxTokens, GEMINI_MAX_TOKENS),
+                    Math.min(GEMINI_TIMEOUT_MS, remaining)
+                );
                 return send(200, openAiLike(text, chain[i], 'gemini'));
             } catch (e) {
                 lastError = e;
+                // Ключ Gemini не принят (400/401/403) — перебор моделей не поможет, сразу к Groq
+                if (e && e.apiKeyError) break;
                 // Модель не найдена (404) — пробуем следующую в цепочке
                 if (e && e.status === 404) continue;
                 // Для фото модель может не поддерживать картинки (400) — пробуем следующую
@@ -435,23 +472,40 @@ export default async function handler(req) {
 
     // --- Резерв: Groq (если ключ ещё не удалён из Netlify) ---
     if (GROQ_API_KEY) {
-        let groqModel = GROQ_MODELS.indexOf(String(payload.model)) !== -1
-            ? String(payload.model)
-            : GROQ_MODELS[0];
+        const requestedGroqModel = String(payload.model || '');
+        const firstGroq = GROQ_MODELS.indexOf(requestedGroqModel) !== -1 ? requestedGroqModel : GROQ_MODELS[0];
+        const groqChain = [firstGroq].concat(GROQ_MODELS.filter(function (m) { return m !== firstGroq; }));
+        const groqMax = Math.min(maxTokens, 4096);
 
-        let groqMax = maxTokens;
+        for (let gi = 0; gi < groqChain.length; gi++) {
+            const groqModel = groqChain[gi];
+            const groqPayload = { model: groqModel, messages: guarded, max_tokens: groqMax };
+            if (groqModel.indexOf('openai/gpt-oss') === 0) groqPayload.reasoning_effort = 'low';
 
-        try {
-            const r = await callGroq({ model: groqModel, messages: guarded, max_tokens: groqMax });
-            if (r.status >= 200 && r.status < 300) {
-                return new Response(r.body, { status: r.status, headers: CORS_HEADERS });
+            try {
+                const r = await callGroq(groqPayload);
+                let gData = null;
+                try { gData = JSON.parse(r.body || '{}'); } catch (e) { gData = null; }
+
+                if (r.status >= 200 && r.status < 300) {
+                    const gMsg = gData && gData.choices && gData.choices[0] && gData.choices[0].message;
+                    const gText = gMsg && typeof gMsg.content === 'string' ? gMsg.content.trim() : '';
+                    if (gText) {
+                        return new Response(r.body, { status: r.status, headers: CORS_HEADERS });
+                    }
+                    lastError = new Error('Groq вернул пустой ответ (' + groqModel + ')');
+                    lastError.status = 502;
+                    continue; // попробуем другую модель Groq
+                }
+
+                lastError = new Error((gData && gData.error && gData.error.message) || ('Groq HTTP ' + r.status));
+                lastError.status = r.status;
+                // Ошибка ключа/доступа или неподходящий формат запроса — следующая модель Groq не поможет
+                if (r.status === 400 || r.status === 401 || r.status === 403) break;
+                // 404/429/5xx — пробуем следующую модель Groq
+            } catch (e) {
+                lastError = e;
             }
-            let gData = null;
-            try { gData = JSON.parse(r.body || '{}'); } catch (e) { gData = null; }
-            lastError = new Error((gData && gData.error && gData.error.message) || ('Groq HTTP ' + r.status));
-            lastError.status = r.status;
-        } catch (e) {
-            lastError = e;
         }
     }
 

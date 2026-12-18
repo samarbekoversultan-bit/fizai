@@ -1,5 +1,6 @@
 // =====================================================================
 //  FizAI → Google Gemini: ПОТОКОВЫЙ ответ (Netlify Functions v2).
+//  Резерв: Groq (потоковый) — если ключ Gemini не принят или Gemini недоступен.
 //
 //  Зачем: обычный запрос ждёт, пока Gemini сгенерирует весь ответ.
 //  Здесь текст уходит в браузер по мере генерации — «Думает...»
@@ -7,19 +8,30 @@
 //
 //  Переменные окружения те же, что у chat.js:
 //      GEMINI_API_KEY        — ключ из https://aistudio.google.com/apikey
-//      GEMINI_MODEL          — необязательно (по умолчанию gemini-3.8-flash)
-//      GEMINI_THINKING_BUDGET— 0 = без «размышлений» (быстрее всего)
+//      GROQ_API_KEY          — резервный ключ Groq (необязательно)
+//      GEMINI_MODEL          — необязательно (по умолчанию gemini-3.1-flash-lite)
+//      GEMINI_THINKING_BUDGET— необязательно; по умолчанию не отправляется (lite-модели быстрые сами)
 //      ALLOWED_ORIGIN        — необязательно, защита от чужих доменов
 //
 //  Если функция недоступна, сайт автоматически вернётся к chat.js.
 // =====================================================================
 
 const GEMINI_API_KEY = String(process.env.GEMINI_API_KEY || '').trim();
-const GEMINI_MODEL = String(process.env.GEMINI_MODEL || 'gemini-flash-lite-latest').trim();
-const GEMINI_FALLBACKS = ['gemini-flash-latest', 'gemini-2.0-flash-lite', 'gemini-2.0-flash'];
+const GROQ_API_KEY = String(process.env.GROQ_API_KEY || '').trim();
+const GEMINI_MODEL = String(process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite').trim();
+const GEMINI_FALLBACKS = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest'];
+const GROQ_MODELS = ['openai/gpt-oss-20b', 'qwen/qwen3.8-27b'];
+const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const GEMINI_CONNECT_TIMEOUT_MS = 8000;
+const GEMINI_TOTAL_TIMEOUT_MS = 16000;
+const GROQ_CONNECT_TIMEOUT_MS = 10000;
 
+// По умолчанию thinkingConfig не отправляется: lite-модели отвечают быстро сами,
+// а thinkingBudget: 0 они отклоняют с 400 INVALID_ARGUMENT.
 const parsedBudget = parseInt(process.env.GEMINI_THINKING_BUDGET, 10);
-const THINKING_BUDGET = isNaN(parsedBudget) ? 0 : Math.max(0, parsedBudget);
+const THINKING_BUDGET = (process.env.GEMINI_THINKING_BUDGET === undefined || String(process.env.GEMINI_THINKING_BUDGET).trim() === '' || isNaN(parsedBudget))
+    ? null
+    : Math.max(0, parsedBudget);
 
 const MAX_MESSAGES = 20;
 const MAX_CONTENT = 8000;
@@ -133,20 +145,43 @@ function cleanContent(c) {
     return '';
 }
 
+// ===== Ошибка ключа API? =====
+
+function isApiKeyError(status, message) {
+    if (status !== 400 && status !== 401 && status !== 403) return false;
+    return /api key not valid|api_key_invalid|api key expired|invalid api key|api key.*(invalid|expired|not valid)/i.test(String(message || ''));
+}
+
 // ===== Запрос к Gemini =====
+
+// Таймаут только на подключение/ожидание заголовков: сам поток ответа
+// может идти дольше и не должен обрываться на середине.
+async function fetchWithConnectTimeout(url, options, timeoutMs) {
+    const controller = new AbortController();
+    const timer = setTimeout(function () { controller.abort(); }, timeoutMs);
+    try {
+        return await fetch(url, Object.assign({}, options, { signal: controller.signal }));
+    } finally {
+        clearTimeout(timer);
+    }
+}
 
 async function openGeminiStream(messages, maxTokens) {
     const chain = [GEMINI_MODEL].concat(GEMINI_FALLBACKS.filter(function (m) { return m !== GEMINI_MODEL; }));
+    const deadline = Date.now() + GEMINI_TOTAL_TIMEOUT_MS;
     let lastError = null;
 
+    outer:
     for (let i = 0; i < chain.length; i++) {
         const model = chain[i];
         const budgets = THINKING_BUDGET === null ? [null] : [THINKING_BUDGET, null];
 
         for (let b = 0; b < budgets.length; b++) {
+            const remaining = deadline - Date.now();
+            if (remaining < 1000) break outer; // общий лимит на Gemini — дальше быстрый резерв
             const budget = budgets[b];
             try {
-                const resp = await fetch(
+                const resp = await fetchWithConnectTimeout(
                     GEMINI_HOST + '/v1beta/models/' + encodeURIComponent(model) + ':streamGenerateContent?alt=sse',
                     {
                         method: 'POST',
@@ -154,9 +189,9 @@ async function openGeminiStream(messages, maxTokens) {
                             'Content-Type': 'application/json',
                             'x-goog-api-key': GEMINI_API_KEY
                         },
-                        body: JSON.stringify(toGeminiBody(messages, maxTokens, budget)),
-                        signal: AbortSignal.timeout(25000)
-                    }
+                        body: JSON.stringify(toGeminiBody(messages, maxTokens, budget))
+                    },
+                    Math.min(GEMINI_CONNECT_TIMEOUT_MS, remaining)
                 );
 
                 if (resp.ok && resp.body) return resp;
@@ -173,6 +208,12 @@ async function openGeminiStream(messages, maxTokens) {
                 );
                 lastError.status = resp.status;
 
+                // Ключ не принят — перебор моделей и повтор без thinkingConfig не помогут
+                if (isApiKeyError(resp.status, lastError.message)) {
+                    lastError.apiKeyError = true;
+                    break outer;
+                }
+
                 // thinkingConfig не понят этой моделью — пробуем без него
                 if (resp.status === 400 && budget !== null) continue;
 
@@ -180,10 +221,10 @@ async function openGeminiStream(messages, maxTokens) {
                 if (resp.status === 404 || resp.status === 429 || resp.status >= 500) continue;
 
                 // Остальные ошибки (400, 401, 403) — перебор не поможет
-                break;
+                break outer;
             } catch (e) {
                 lastError = e;
-                break;
+                break; // сетевая ошибка/таймаут — пробуем следующую модель
             }
         }
     }
@@ -191,9 +232,80 @@ async function openGeminiStream(messages, maxTokens) {
     throw lastError || new Error('Gemini недоступен');
 }
 
-// ===== SSE от Gemini → простой текстовый поток для браузера =====
+// ===== Запрос к Groq (резерв, потоковый) =====
 
-function sseToText(body) {
+async function openGroqStream(messages, maxTokens, requestedModel) {
+    const reqModel = String(requestedModel || '');
+    const first = GROQ_MODELS.indexOf(reqModel) !== -1 ? reqModel : GROQ_MODELS[0];
+    const chain = [first].concat(GROQ_MODELS.filter(function (m) { return m !== first; }));
+    const groqMax = Math.min(maxTokens, 4096);
+    let lastError = null;
+
+    for (let i = 0; i < chain.length; i++) {
+        const model = chain[i];
+        try {
+            const payload = { model: model, messages: messages, max_tokens: groqMax, stream: true };
+            if (model.indexOf('openai/gpt-oss') === 0) payload.reasoning_effort = 'low';
+
+            const resp = await fetchWithConnectTimeout(GROQ_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + GROQ_API_KEY
+                },
+                body: JSON.stringify(payload)
+            }, GROQ_CONNECT_TIMEOUT_MS);
+
+            if (resp.ok && resp.body) return resp;
+
+            let raw = '';
+            try { raw = await resp.text(); } catch (e) { raw = ''; }
+            let data = null;
+            try { data = JSON.parse(raw || '{}'); } catch (e) { data = null; }
+
+            lastError = new Error(
+                (data && data.error && data.error.message)
+                    ? String(data.error.message)
+                    : ('Groq HTTP ' + resp.status)
+            );
+            lastError.status = resp.status;
+
+            // Ошибка ключа/доступа/формата — перебор моделей Groq не поможет
+            if (resp.status === 400 || resp.status === 401 || resp.status === 403) break;
+            // 404/429/5xx — пробуем следующую модель
+        } catch (e) {
+            lastError = e;
+        }
+    }
+
+    throw lastError || new Error('Groq недоступен');
+}
+
+// ===== SSE → простой текстовый поток для браузера =====
+
+function geminiDelta(obj) {
+    const cand = obj && obj.candidates && obj.candidates[0];
+    const parts = (cand && cand.content && cand.content.parts) || [];
+    return parts
+        .map(function (p) { return (p && !p.thought && typeof p.text === 'string') ? p.text : ''; })
+        .join('');
+}
+
+function groqDelta(obj) {
+    const choice = obj && obj.choices && obj.choices[0];
+    const delta = choice && choice.delta;
+    if (!delta) return '';
+    if (typeof delta.content === 'string') return delta.content;
+    if (Array.isArray(delta.content)) {
+        return delta.content.map(function (p) {
+            if (typeof p === 'string') return p;
+            return (p && typeof p.text === 'string') ? p.text : '';
+        }).join('');
+    }
+    return '';
+}
+
+function sseToText(body, extractText) {
     const reader = body.getReader();
     const decoder = new TextDecoder('utf-8');
     const encoder = new TextEncoder();
@@ -220,12 +332,7 @@ function sseToText(body) {
                         let obj = null;
                         try { obj = JSON.parse(payload); } catch (e) { continue; }
 
-                        const cand = obj && obj.candidates && obj.candidates[0];
-                        const parts = (cand && cand.content && cand.content.parts) || [];
-                        const text = parts
-                            .map(function (p) { return (p && typeof p.text === 'string') ? p.text : ''; })
-                            .join('');
-
+                        const text = extractText(obj);
                         if (text) {
                             emitted += text.length;
                             controller.enqueue(encoder.encode(text));
@@ -261,8 +368,11 @@ export default async function handler(req) {
         return json(200, {
             ok: true,
             status: 'stream function deployed',
-            provider: GEMINI_API_KEY ? 'gemini' : 'none',
-            model: GEMINI_MODEL,
+            provider: GEMINI_API_KEY ? 'gemini' : (GROQ_API_KEY ? 'groq' : 'none'),
+            fallback: (GEMINI_API_KEY && GROQ_API_KEY) ? 'groq' : null,
+            model: GEMINI_API_KEY ? GEMINI_MODEL : (GROQ_API_KEY ? GROQ_MODELS[0] : null),
+            geminiFallbacks: GEMINI_API_KEY ? GEMINI_FALLBACKS : [],
+            groqModels: GROQ_API_KEY ? GROQ_MODELS : [],
             thinkingBudget: THINKING_BUDGET
         });
     }
@@ -271,9 +381,9 @@ export default async function handler(req) {
         return json(405, { error: { message: 'Разрешены только POST-запросы' } });
     }
 
-    if (!GEMINI_API_KEY) {
+    if (!GEMINI_API_KEY && !GROQ_API_KEY) {
         return json(500, {
-            error: { message: 'На сервере не задан GEMINI_API_KEY (Site configuration → Environment variables)' }
+            error: { message: 'На сервере не задан GEMINI_API_KEY или GROQ_API_KEY (Site configuration → Environment variables)' }
         });
     }
 
@@ -315,17 +425,36 @@ export default async function handler(req) {
     const requested = parseInt(payload.max_tokens, 10);
     const maxTokens = Math.min(Math.max(isNaN(requested) ? 2048 : requested, 1), MAX_TOKENS);
 
-    let upstream;
-    try {
-        upstream = await openGeminiStream(guarded, maxTokens);
-    } catch (e) {
-        const status = (e && e.status && e.status >= 400 && e.status < 600) ? e.status : 502;
+    let upstream = null;
+    let extractText = null;
+    let lastError = null;
+
+    if (GEMINI_API_KEY) {
+        try {
+            upstream = await openGeminiStream(guarded, maxTokens);
+            extractText = geminiDelta;
+        } catch (e) {
+            lastError = e;
+        }
+    }
+
+    if (!upstream && GROQ_API_KEY) {
+        try {
+            upstream = await openGroqStream(guarded, maxTokens, payload.model);
+            extractText = groqDelta;
+        } catch (e) {
+            lastError = e;
+        }
+    }
+
+    if (!upstream) {
+        const status = (lastError && lastError.status && lastError.status >= 400 && lastError.status < 600) ? lastError.status : 502;
         return json(status, {
-            error: { message: (e && e.message) ? e.message : 'ИИ временно недоступен' }
+            error: { message: (lastError && lastError.message) ? lastError.message : 'ИИ временно недоступен' }
         });
     }
 
-    return new Response(sseToText(upstream.body), {
+    return new Response(sseToText(upstream.body, extractText), {
         status: 200,
         headers: Object.assign({
             'Content-Type': 'text/plain; charset=utf-8',
