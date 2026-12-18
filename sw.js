@@ -1,5 +1,5 @@
-const CACHE_NAME = 'fizai-v5';
-const PRECACHE = ['/', '/index.html', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/quiz-extra.js'];
+const CACHE_NAME = 'fizai-v6-duels';
+const PRECACHE = ['/', '/index.html', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/quiz-extra.js', '/duels.js', '/duels.css'];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
@@ -37,7 +37,7 @@ self.addEventListener('fetch', function (event) {
     );
     return;
   }
-  var isCode = req.mode === 'navigate' || url.pathname === '/' || /\.(?:html|js|json)$/i.test(url.pathname);
+  var isCode = req.mode === 'navigate' || url.pathname === '/' || /\.(?:html|js|json|css)$/i.test(url.pathname);
   if (isCode) {
     event.respondWith(
       fetch(req).then(function (res) {

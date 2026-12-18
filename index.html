@@ -159,6 +159,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <link rel="stylesheet" href="/duels.css">
 </head>
 <body class="bg-dark-900 text-gray-100 font-sans antialiased h-[100dvh] flex flex-col md:flex-row overflow-hidden">
 
@@ -205,6 +206,11 @@
                     <i class="fa-solid fa-circle-question w-5"></i>
                     <span>Квизы</span>
                     <span class="ml-auto text-[10px] bg-accent text-white px-1.5 py-0.5 rounded-full font-bold not-italic">NEW</span>
+                </button>
+                <button onclick="switchTab('duels')" id="nav-duels" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-gray-400 hover:bg-dark-700 hover:text-gray-200">
+                    <i class="fa-solid fa-bolt w-5" aria-hidden="true"></i>
+                    <span>Дуэли</span>
+                    <span class="duel-tag">1 × 1</span>
                 </button>
                 <button onclick="switchTab('rating')" id="nav-rating" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-gray-400 hover:bg-dark-700 hover:text-gray-200">
                     <i class="fa-solid fa-trophy w-5"></i>
@@ -344,7 +350,7 @@
                     <div class="relative z-10 max-w-2xl">
                         <div class="flex flex-wrap gap-2 items-center">
                             <span class="text-xs font-semibold uppercase tracking-wider bg-primary text-white px-3 py-1 rounded-full">Полный курс физики</span>
-                            <span class="text-xs font-semibold uppercase tracking-wider bg-accent text-white px-3 py-1 rounded-full animate-pulse">✨ Новинка: квизы</span>
+                            <button onclick="switchTab('duels')" class="duel-tag duel-new"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Новинка · Дуэли 1 × 1 ↗</button>
                         </div>
                         <h2 class="text-2xl md:text-4xl font-extrabold mt-3 text-white leading-tight">От механики до квантовой физики с FizAI</h2>
                         <p class="text-gray-300 mt-3 text-sm md:text-base leading-relaxed">
@@ -687,8 +693,14 @@
                 <div id="quiz-card"></div>
             </section>
 
+            <section id="view-duels" class="tab-content hidden max-w-4xl mx-auto">
+                <div id="duel-notice" role="status" aria-live="polite"></div>
+                <div id="duel-stage"></div>
+            </section>
+
             <!-- RATING + STATS -->
             <section id="view-rating" class="tab-content hidden max-w-4xl mx-auto space-y-6">
+                <button onclick="switchTab('duels')" class="duel-tag duel-new"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Рейтинг дуэлей ↗</button>
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                         <h3 class="text-xl md:text-2xl font-bold text-white">Рейтинг игроков</h3>
@@ -934,7 +946,7 @@
 
     <!-- Нижняя навигация на телефоне -->
     <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-dark-800/95 backdrop-blur-md border-t border-dark-600 pb-[env(safe-area-inset-bottom)]">
-        <div class="grid grid-cols-5">
+        <div class="grid duel-mobile-grid">
             <button onclick="switchTab('dashboard')" id="mnav-dashboard" class="mnav-btn flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] text-primary-light transition-colors">
                 <i class="fa-solid fa-chart-pie text-base"></i>
                 <span>Главная</span>
@@ -954,6 +966,10 @@
             <button onclick="switchTab('quizzes')" id="mnav-quizzes" class="mnav-btn flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] text-gray-400 transition-colors">
                 <i class="fa-solid fa-circle-question text-base"></i>
                 <span>Квизы</span>
+            </button>
+            <button onclick="switchTab('duels')" id="mnav-duels" class="mnav-btn flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] text-gray-400 transition-colors">
+                <i class="fa-solid fa-bolt text-base" aria-hidden="true"></i>
+                <span>Дуэли</span>
             </button>
         </div>
     </nav>
@@ -1027,6 +1043,7 @@
 
         // Заголовки разделов: [русский, английский]
         const TITLES = {
+            duels: ['Дуэли', 'Duels', 'Дуэльдер'],
             dashboard: ['Обзор системы', 'System Overview', 'Жүйеге шолу'],
             ai: ['ИИ Репетитор по физике', 'AI Physics Tutor', 'Физика бойынша ЖИ репетитор'],
             formulas: ['Справочник формул', 'Formula Reference', 'Формулалар анықтамасы'],
@@ -1292,6 +1309,7 @@
 
         // Перерисовывает всё, что собирается из данных
         function refreshDynamic() {
+            window.fizaiDuels?.translate();
             const t = TITLES[currentTab] || ['FizAI', 'FizAI', 'FizAI'];
             const titleEl = document.getElementById('current-title');
             if (titleEl) {
@@ -1495,6 +1513,7 @@
             if (typeof toggleSidebar === 'function') toggleSidebar(false); // на телефоне закрываем меню
             document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
             document.getElementById(`view-${tabId}`).classList.remove('hidden');
+            window.fizaiDuels?.navigate(tabId, prevTab);
 
             document.querySelectorAll('.nav-btn').forEach(btn => {
                 btn.classList.remove('bg-primary/20', 'text-primary-light', 'font-medium');
@@ -7208,6 +7227,7 @@ Interface language: English. The whole app is now in English, so always answer t
                     else localStorage.removeItem('fizai_last_auth_uid_v1');
                 } catch (e) {}
                 currentUser = user || null;
+                window.fizaiDuels?.authChanged();
                 if (window.fizaiElo && typeof window.fizaiElo.setCurrentUser === 'function') {
                     window.fizaiElo.setCurrentUser(currentUser);
                 }
@@ -8369,5 +8389,6 @@ Interface language: English. The whole app is now in English, so always answer t
             });
         })();
     </script>
+    <script src="/duels.js"></script>
 </body>
 </html>

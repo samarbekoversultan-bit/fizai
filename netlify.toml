@@ -1,16 +1,11 @@
-# Конфигурация Netlify
-# Папка для публикации — текущая (в ней index.html).
-# Примечание: файлы netlify/functions/* могут отдаваться как обычные
-# статические файлы, но ключа внутри них нет — он задаётся переменной
-# окружения GEMINI_API_KEY в настройках сайта, поэтому ничего секретного не утекает.
+# Only browser assets belong in the deploy directory.
 [build]
-  publish = "."
+  command = "npm run build"
+  publish = "dist"
   functions = "netlify/functions"
 
-# Версия Node для серверных функций (chat.js и chat-stream.mjs).
-# Node 20 нужен для потоковых ответов Netlify Functions v2.
 [build.environment]
-  NODE_VERSION = "20"
+  NODE_VERSION = "22"
   # Firebase web apiKey — публичный идентификатор проекта, а не секрет.
   # Netlify's secret scanning ложно принимает его за утёкший ключ,
   # поэтому исключаем только это значение (сканирование остаётся включённым).
