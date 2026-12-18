@@ -1,5 +1,5 @@
-const CACHE_NAME = 'fizai-v3';
-const PRECACHE = ['/', '/index.html', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/quiz-extra.js', '/daily.js'];
+const CACHE_NAME = 'fizai-v5';
+const PRECACHE = ['/', '/index.html', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/quiz-extra.js'];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
@@ -23,6 +23,8 @@ self.addEventListener('fetch', function (event) {
   var req = event.request;
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
+  // Netlify Functions (аватарки, ИИ) — динамические ответы, никогда не кешируем через SW
+  if (url.origin === self.location.origin && url.pathname.indexOf('/.netlify/functions/') === 0) return;
   // Network-first for Firebase and CDN dynamic data; cache-first for same-origin assets
   if (url.origin !== self.location.origin) {
     // network with cache fallback for CDN assets

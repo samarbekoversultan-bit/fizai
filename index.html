@@ -4,6 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#0b0f19">
+    <script>
+        // Ранняя установка темы (до отрисовки), чтобы не было мигания
+        (function () {
+            try {
+                var theme = localStorage.getItem('fizai_theme') === 'light' ? 'light' : 'dark';
+                var root = document.documentElement;
+                root.classList.remove('light', 'dark');
+                root.classList.add(theme);
+                var meta = document.querySelector('meta[name="theme-color"]');
+                if (meta) meta.setAttribute('content', theme === 'light' ? '#f1f5f9' : '#0b0f19');
+            } catch (e) {}
+        })();
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="FizAI">
@@ -25,19 +38,19 @@
                 extend: {
                     colors: {
                         dark: {
-                            900: '#0b0f19',
-                            800: '#111827',
-                            700: '#1f2937',
-                            600: '#374151',
+                            900: 'rgb(var(--c-dark-900) / <alpha-value>)',
+                            800: 'rgb(var(--c-dark-800) / <alpha-value>)',
+                            700: 'rgb(var(--c-dark-700) / <alpha-value>)',
+                            600: 'rgb(var(--c-dark-600) / <alpha-value>)',
                         },
                         primary: {
                             DEFAULT: '#6366f1',
                             hover: '#4f46e5',
-                            light: '#818cf8',
+                            light: 'rgb(var(--c-primary-light) / <alpha-value>)',
                         },
                         accent: {
-                            DEFAULT: '#06b6d4',
-                            hover: '#0891b2',
+                            DEFAULT: 'rgb(var(--c-accent) / <alpha-value>)',
+                            hover: 'rgb(var(--c-accent-hover) / <alpha-value>)',
                         }
                     },
                     fontFamily: {
@@ -57,6 +70,70 @@
         .glow-effect { box-shadow: 0 0 25px -5px rgba(99, 102, 241, 0.3); }
         .chat-bubble-ai { background: linear-gradient(135deg, #1f2937 0%, #111827 100%); border: 1px solid #374151; }
         .chat-bubble-user { background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%); }
+
+        /* ===== Темы (светлая / тёмная) ===== */
+        html { color-scheme: dark; }
+        html.light { color-scheme: light; }
+        html {
+            --c-dark-900: 11 15 25;
+            --c-dark-800: 17 24 39;
+            --c-dark-700: 31 41 55;
+            --c-dark-600: 55 65 81;
+            --c-primary-light: 129 140 248;
+            --c-accent: 6 182 212;
+            --c-accent-hover: 8 145 178;
+        }
+        html.light {
+            --c-dark-900: 241 245 249;
+            --c-dark-800: 255 255 255;
+            --c-dark-700: 226 232 240;
+            --c-dark-600: 203 213 225;
+            --c-primary-light: 79 70 229;
+            --c-accent: 8 145 178;
+            --c-accent-hover: 14 116 144;
+        }
+        /* Текст на светлом фоне */
+        html.light .text-white { color: #0f172a; }
+        html.light .hover\:text-white:hover { color: #0f172a; }
+        html.light .text-gray-100 { color: #0f172a; }
+        html.light .text-gray-200 { color: #1e293b; }
+        html.light .text-gray-300 { color: #334155; }
+        html.light .text-gray-400 { color: #475569; }
+        html.light .text-gray-500 { color: #64748b; }
+        html.light .text-gray-600 { color: #475569; }
+        html.light .hover\:text-gray-200:hover { color: #0f172a; }
+        html.light .placeholder-gray-500::placeholder { color: #94a3b8; }
+        html.light .text-dark-900 { color: #0b0f19; }
+        /* Белый текст на цветных кнопках остаётся белым */
+        html.light .text-white[class~="bg-primary"],
+        html.light .text-white[class~="bg-accent"],
+        html.light .text-white[class~="bg-emerald-600"],
+        html.light .text-white[class~="bg-sky-500"],
+        html.light .text-white[class~="from-primary"],
+        html.light .chat-bubble-user { color: #ffffff; }
+        /* Акцентные цвета на светлом фоне делаем темнее */
+        html.light .text-amber-300,
+        html.light .text-amber-300\/80,
+        html.light .text-amber-400 { color: #b45309; }
+        html.light .hover\:text-amber-200:hover,
+        html.light .hover\:text-amber-300:hover { color: #92400e; }
+        html.light .text-emerald-300,
+        html.light .text-emerald-400,
+        html.light .text-emerald-400\/90 { color: #047857; }
+        html.light .text-red-300,
+        html.light .text-red-300\/80,
+        html.light .text-red-400 { color: #b91c1c; }
+        html.light .hover\:text-red-300:hover,
+        html.light .hover\:text-red-400:hover { color: #991b1b; }
+        html.light .text-rose-400 { color: #be123c; }
+        html.light .text-sky-400 { color: #0369a1; }
+        html.light .text-orange-300 { color: #c2410c; }
+        /* Скроллбар, пузыри чата и логотип */
+        html.light ::-webkit-scrollbar-track { background: #e2e8f0; }
+        html.light ::-webkit-scrollbar-thumb { background: #cbd5e1; }
+        html.light ::-webkit-scrollbar-thumb:hover { background: #6366f1; }
+        html.light .chat-bubble-ai { background: linear-gradient(135deg, #f8fafc 0%, #eef2f7 100%); border-color: #e2e8f0; }
+        html.light #brand-title { background-image: linear-gradient(to right, #0f172a, #4f46e5, #0891b2); }
 
         /* ===== Мобильная версия ===== */
         html { -webkit-text-size-adjust: 100%; }
@@ -97,12 +174,12 @@
             </button>
         </div>
         <div>
-            <div class="p-4 md:p-6 flex items-center space-x-3 border-b border-dark-700">
+            <div id="brand-block" onclick="handleBrandTap()" class="p-4 md:p-6 flex items-center space-x-3 border-b border-dark-700 select-none">
                 <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-accent flex items-center justify-center glow-effect text-white font-bold text-xl">
                     <i class="fa-solid fa-atom animate-spin" style="animation-duration: 12s;"></i>
                 </div>
                 <div>
-                    <h1 class="text-xl font-bold tracking-wider bg-gradient-to-r from-white via-primary-light to-accent bg-clip-text text-transparent">FizAI</h1>
+                    <h1 id="brand-title" class="text-xl font-bold tracking-wider bg-gradient-to-r from-white via-primary-light to-accent bg-clip-text text-transparent">FizAI</h1>
                     <p class="text-xs text-gray-400">Физика</p>
                 </div>
             </div>
@@ -136,10 +213,6 @@
                 <button onclick="switchTab('reviews')" id="nav-reviews" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-gray-400 hover:bg-dark-700 hover:text-gray-200">
                     <i class="fa-solid fa-star w-5"></i>
                     <span>Отзывы</span>
-                </button>
-                <button onclick="openAdminPanel()" id="nav-admin" class="nav-btn hidden w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-amber-400 hover:bg-amber-500/10 hover:text-amber-300">
-                    <i class="fa-solid fa-shield-halved w-5"></i>
-                    <span>Админ-панель</span>
                 </button>
             </nav>
 
@@ -184,11 +257,6 @@
             </div>
             <div class="flex items-center gap-2 md:gap-3 shrink-0">
                 <span class="hidden lg:inline-block text-xs bg-primary/20 text-primary-light px-3 py-1 rounded-full border border-primary/30">Школьный курс</span>
-                <!-- Серия дней (daily.js) -->
-                <button id="daily-streak-pill" type="button" title="Серия дней"
-                        class="hidden text-xs bg-orange-500/15 hover:bg-orange-500/25 text-orange-300 px-2.5 py-1.5 rounded-full border border-orange-500/30 transition-all items-center gap-1 shrink-0">
-                    <span>🔥</span><span id="daily-streak-count" class="font-semibold">0</span>
-                </button>
                 <!-- Выбор языка -->
                 <div class="relative">
                     <button id="lang-btn" onclick="toggleLangMenu(event)" title="Выбрать язык"
@@ -231,6 +299,12 @@
                     </div>
                 </div>
 
+                <!-- Переключение темы -->
+                <button id="theme-btn" onclick="toggleTheme()" title="Светлая тема" aria-label="Сменить тему"
+                        class="w-9 h-9 shrink-0 rounded-full bg-dark-700 hover:bg-dark-600 text-gray-200 border border-dark-600 transition-all flex items-center justify-center">
+                    <i id="theme-icon" class="fa-solid fa-sun"></i>
+                </button>
+
                 <!-- Аккаунт пользователя -->
                 <div class="relative">
                     <button id="auth-header-btn" onclick="handleAccountButton(event)" title="Аккаунт"
@@ -249,6 +323,9 @@
                             </button>
                             <button onclick="openSettingsModal(); closeAccountMenu();" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-200 hover:bg-dark-700 transition-all">
                                 <i class="fa-solid fa-gear text-primary-light w-4"></i><span>Настройки профиля</span>
+                            </button>
+                            <button onclick="openAdminPanel(); closeAccountMenu();" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-amber-200 hover:bg-amber-500/10 transition-all">
+                                <i class="fa-solid fa-shield-halved text-amber-400 w-4"></i><span>Админ-панель</span>
                             </button>
                             <button onclick="signOutUser()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-red-300 hover:bg-red-500/10 transition-all">
                                 <i class="fa-solid fa-right-from-bracket w-4"></i><span>Выйти</span>
@@ -286,8 +363,11 @@
                     </div>
                 </div>
 
-                <!-- Задача дня, серия и достижения (daily.js) -->
-                <div id="daily-card" class="scroll-mt-4"></div>
+                <!-- Задача дня -->
+                <div id="daily-challenge-dashboard"></div>
+
+                <!-- Достижения -->
+                <div id="achievements-dashboard"></div>
 
                 <!-- Счётчик посетителей (Firebase) -->
                 <div class="bg-gradient-to-r from-emerald-500/10 via-dark-800 to-primary/10 border border-dark-600 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -601,6 +681,9 @@
                     </div>
                 </div>
 
+                <!-- Задача дня -->
+                <div id="daily-challenge-quizzes"></div>
+
                 <div id="quiz-card"></div>
             </section>
 
@@ -633,6 +716,10 @@
                     </button>
                 </div>
                 <div id="stats-content"></div>
+
+                <!-- Достижения -->
+                <div id="achievements-rating"></div>
+
                 <div class="bg-dark-800 border border-dark-600 rounded-2xl p-4 md:p-6">
                     <h4 class="font-semibold text-gray-200 mb-3">Как начисляется ELO</h4>
                     <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
@@ -678,70 +765,138 @@
             </section>
 
             <!-- ADMIN PANEL -->
-            <section id="view-admin" class="tab-content hidden max-w-4xl mx-auto space-y-6">
-                <div class="flex items-center justify-between gap-4">
+            <section id="view-admin" class="tab-content hidden max-w-5xl mx-auto space-y-6">
+                <div class="flex flex-wrap items-start justify-between gap-4">
                     <div>
                         <h3 class="text-xl md:text-2xl font-bold text-white">Админ-панель</h3>
-                        <p class="text-gray-400 text-sm">Управление квизами и ELO игроков</p>
+                        <p class="text-gray-400 text-sm mt-1">Сводка, вопросы квизов, отзывы, ELO и привилегии игроков</p>
                     </div>
-                    <button onclick="lockAdminPanel()" class="text-xs bg-red-500/20 hover:bg-red-500/30 text-red-300 px-3 py-1.5 rounded-lg border border-red-500/30 transition-all">Выйти из админки</button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="adminRefreshAll()" class="text-xs bg-dark-700 hover:bg-dark-600 text-gray-300 px-3 py-2 rounded-lg border border-dark-600 transition-all">
+                            <i class="fa-solid fa-rotate mr-1"></i>Обновить всё
+                        </button>
+                        <button onclick="lockAdminPanel()" class="text-xs bg-red-500/20 hover:bg-red-500/30 text-red-300 px-3 py-2 rounded-lg border border-red-500/30 transition-all">
+                            <i class="fa-solid fa-lock mr-1"></i>Выйти из админки
+                        </button>
+                    </div>
                 </div>
-                <div class="bg-dark-800 border border-dark-600 rounded-2xl p-4 md:p-6 space-y-4">
-                    <h4 class="font-semibold text-gray-200">Добавить вопрос</h4>
+                <div class="flex flex-wrap gap-2 text-[11px]">
+                    <button type="button" onclick="adminScrollTo('admin-summary')" class="px-3 py-1.5 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-300 border border-dark-600 transition-all"><i class="fa-solid fa-chart-simple mr-1"></i>Сводка</button>
+                    <button type="button" onclick="adminScrollTo('admin-quiz-card')" class="px-3 py-1.5 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-300 border border-dark-600 transition-all"><i class="fa-solid fa-circle-question mr-1"></i>Вопросы квизов</button>
+                    <button type="button" onclick="adminScrollTo('admin-reviews-card')" class="px-3 py-1.5 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-300 border border-dark-600 transition-all"><i class="fa-solid fa-star mr-1"></i>Отзывы</button>
+                    <button type="button" onclick="adminScrollTo('admin-elo-card')" class="px-3 py-1.5 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-300 border border-dark-600 transition-all"><i class="fa-solid fa-bolt mr-1"></i>ELO игроков</button>
+                    <button type="button" onclick="adminScrollTo('admin-activity-card')" class="px-3 py-1.5 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-300 border border-dark-600 transition-all"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Журнал</button>
+                </div>
+                <div id="admin-summary" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+
+                <div id="admin-quiz-card" class="bg-dark-800 border border-dark-600 rounded-2xl p-4 md:p-6 space-y-4 scroll-mt-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h4 class="font-semibold text-gray-200">Вопросы квизов</h4>
+                            <p class="text-xs text-gray-500 mt-0.5">Свои вопросы хранятся в этом браузере и добавляются в квизы на этом устройстве</p>
+                        </div>
+                        <span id="admin-quiz-count" class="text-[11px] font-semibold text-primary-light bg-primary/15 border border-primary/30 px-2.5 py-1 rounded-full">0 вопросов</span>
+                    </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <select id="admin-grade" class="bg-dark-900 border border-dark-600 rounded-xl px-3 py-2.5 text-sm text-gray-100">
+                        <select id="admin-grade" class="bg-dark-900 border border-dark-600 rounded-xl px-3 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-primary">
                             <option value="7">7 класс</option>
                             <option value="8">8 класс</option>
                             <option value="9">9 класс</option>
                             <option value="10">10 класс</option>
                             <option value="11">11 класс</option>
                         </select>
-                        <input id="admin-q" type="text" placeholder="Текст вопроса" class="bg-dark-900 border border-dark-600 rounded-xl px-3 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-primary">
+                        <select id="admin-correct" class="bg-dark-900 border border-dark-600 rounded-xl px-3 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-emerald-500">
+                            <option value="0">Правильный ответ: A (вариант 1)</option>
+                            <option value="1">Правильный ответ: B (вариант 2)</option>
+                            <option value="2">Правильный ответ: C (вариант 3)</option>
+                            <option value="3">Правильный ответ: D (вариант 4)</option>
+                        </select>
                     </div>
+                    <input id="admin-q" type="text" maxlength="300" placeholder="Текст вопроса" class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-primary">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <input id="admin-o0" type="text" placeholder="Вариант A (правильный)" class="bg-dark-900 border border-dark-600 rounded-xl px-3 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-emerald-500">
-                        <input id="admin-o1" type="text" placeholder="Вариант B" class="bg-dark-900 border border-dark-600 rounded-xl px-3 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-primary">
-                        <input id="admin-o2" type="text" placeholder="Вариант C" class="bg-dark-900 border border-dark-600 rounded-xl px-3 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-primary">
-                        <input id="admin-o3" type="text" placeholder="Вариант D" class="bg-dark-900 border border-dark-600 rounded-xl px-3 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-primary">
+                        <input id="admin-o0" type="text" maxlength="160" placeholder="Вариант A" class="bg-dark-900 border border-dark-600 rounded-xl px-3 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-emerald-500">
+                        <input id="admin-o1" type="text" maxlength="160" placeholder="Вариант B" class="bg-dark-900 border border-dark-600 rounded-xl px-3 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-primary">
+                        <input id="admin-o2" type="text" maxlength="160" placeholder="Вариант C (необязательно)" class="bg-dark-900 border border-dark-600 rounded-xl px-3 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-primary">
+                        <input id="admin-o3" type="text" maxlength="160" placeholder="Вариант D (необязательно)" class="bg-dark-900 border border-dark-600 rounded-xl px-3 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-primary">
                     </div>
-                    <button onclick="adminAddQuestion()" class="px-5 py-2.5 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-xl transition-all">Добавить вопрос</button>
-                    <p id="admin-msg" class="text-sm text-gray-400"></p>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button onclick="adminAddQuestion()" class="px-5 py-2.5 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-xl transition-all">
+                            <i class="fa-solid fa-plus mr-1"></i>Добавить вопрос
+                        </button>
+                        <p id="admin-msg" class="text-sm text-gray-400"></p>
+                    </div>
+                    <div class="border-t border-dark-600 pt-4 space-y-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="admin-quiz-filter" onchange="renderAdminList()" class="bg-dark-900 border border-dark-600 rounded-lg px-2.5 py-2 text-xs text-gray-200 focus:outline-none focus:border-primary">
+                                <option value="all">Все классы</option>
+                                <option value="7">7 класс</option>
+                                <option value="8">8 класс</option>
+                                <option value="9">9 класс</option>
+                                <option value="10">10 класс</option>
+                                <option value="11">11 класс</option>
+                            </select>
+                            <input id="admin-quiz-search" type="text" oninput="renderAdminList()" placeholder="Поиск по вопросам" class="flex-1 min-w-[140px] bg-dark-900 border border-dark-600 rounded-lg px-3 py-2 text-xs text-gray-100 focus:outline-none focus:border-primary">
+                            <button type="button" onclick="adminExportQuizzes()" class="px-3 py-2 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-300 text-xs border border-dark-600 transition-all"><i class="fa-solid fa-file-arrow-down mr-1"></i>Экспорт JSON</button>
+                            <input id="admin-quiz-import" type="file" accept="application/json,.json" class="hidden" onchange="adminImportQuizzes(event)">
+                            <button type="button" onclick="document.getElementById('admin-quiz-import').click()" class="px-3 py-2 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-300 text-xs border border-dark-600 transition-all"><i class="fa-solid fa-file-arrow-up mr-1"></i>Импорт JSON</button>
+                            <button type="button" onclick="adminClearAllQuizzes()" class="px-3 py-2 rounded-lg bg-dark-700 hover:bg-red-500/20 text-gray-400 hover:text-red-300 text-xs border border-dark-600 hover:border-red-500/30 transition-all"><i class="fa-solid fa-trash-can mr-1"></i>Очистить все</button>
+                        </div>
+                        <p id="admin-quiz-tools-msg" class="text-xs text-gray-400"></p>
+                        <div id="admin-list" class="space-y-2 text-sm"></div>
+                    </div>
                 </div>
-                <div class="bg-dark-800 border border-dark-600 rounded-2xl p-4 md:p-6">
-                    <h4 class="font-semibold text-gray-200 mb-3">Пользовательские вопросы</h4>
-                    <div id="admin-list" class="space-y-2 text-sm"></div>
-                </div>
-                <div class="bg-dark-800 border border-dark-600 rounded-2xl p-4 md:p-6 space-y-3">
+
+                <div id="admin-reviews-card" class="bg-dark-800 border border-dark-600 rounded-2xl p-4 md:p-6 space-y-3 scroll-mt-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h4 class="font-semibold text-gray-200">Отзывы пользователей</h4>
-                            <p class="text-xs text-gray-500">Удаляйте негативные или нарушающие правила отзывы</p>
+                            <p id="admin-reviews-summary" class="text-xs text-gray-500 mt-0.5">Удаляйте негативные или нарушающие правила отзывы</p>
                         </div>
-                        <div class="flex items-center gap-3">
-                            <label class="flex items-center gap-1.5 text-xs text-gray-400 cursor-pointer">
-                                <input id="admin-reviews-negative" type="checkbox" onchange="adminRenderReviews()" class="accent-amber-500">
-                                Только 1–2 ★
-                            </label>
+                        <div class="flex flex-wrap items-center gap-2">
                             <button onclick="adminLoadReviews()" class="text-xs bg-dark-700 hover:bg-dark-600 text-gray-300 px-3 py-1.5 rounded-lg border border-dark-600 transition-all">
                                 <i class="fa-solid fa-rotate mr-1"></i>Обновить
                             </button>
+                            <button onclick="adminExportReviewsCsv()" class="text-xs bg-dark-700 hover:bg-dark-600 text-gray-300 px-3 py-1.5 rounded-lg border border-dark-600 transition-all">
+                                <i class="fa-solid fa-file-csv mr-1"></i>Экспорт CSV
+                            </button>
                         </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="admin-reviews-rating" onchange="adminRenderReviews()" class="bg-dark-900 border border-dark-600 rounded-lg px-2.5 py-2 text-xs text-gray-200 focus:outline-none focus:border-amber-400">
+                            <option value="all">Все оценки</option>
+                            <option value="neg">Только 1–2 ★</option>
+                            <option value="5">5 ★</option>
+                            <option value="4">4 ★</option>
+                            <option value="3">3 ★</option>
+                            <option value="2">2 ★</option>
+                            <option value="1">1 ★</option>
+                        </select>
+                        <input id="admin-reviews-search" type="text" oninput="adminRenderReviews()" placeholder="Поиск по имени или тексту отзыва" class="flex-1 min-w-[160px] bg-dark-900 border border-dark-600 rounded-lg px-3 py-2 text-xs text-gray-100 focus:outline-none focus:border-amber-400">
                     </div>
                     <div id="admin-reviews-list" class="space-y-2 text-sm"></div>
                     <p id="admin-reviews-msg" class="text-sm text-gray-400"></p>
                 </div>
-                <div class="bg-dark-800 border border-dark-600 rounded-2xl p-4 md:p-6 space-y-4">
+
+                <div id="admin-elo-card" class="bg-dark-800 border border-dark-600 rounded-2xl p-4 md:p-6 space-y-4 scroll-mt-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h4 class="font-semibold text-gray-200">ELO и привилегии игроков</h4>
-                            <p class="text-xs text-gray-500">Начисляйте ELO и выдавайте персональные привилегии</p>
+                            <p class="text-xs text-gray-500">Начисляйте ELO и квизы, выдавайте привилегии и модерируйте аватарки</p>
                         </div>
                         <button onclick="adminLoadEloPlayers()" class="text-xs bg-dark-700 hover:bg-dark-600 text-gray-300 px-3 py-1.5 rounded-lg border border-dark-600 transition-all">
                             <i class="fa-solid fa-rotate mr-1"></i>Обновить
                         </button>
                     </div>
-                    <div id="admin-elo-summary" class="grid grid-cols-2 md:grid-cols-4 gap-2"></div>
-                    <input id="admin-elo-search" type="text" placeholder="Поиск по имени или ID" oninput="adminRenderEloList()" class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-amber-400">
+                    <div id="admin-elo-summary" class="grid grid-cols-2 md:grid-cols-5 gap-2"></div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input id="admin-elo-search" type="text" placeholder="Поиск по имени или ID" oninput="adminRenderEloList()" class="flex-1 min-w-[160px] bg-dark-900 border border-dark-600 rounded-xl px-3 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-amber-400">
+                        <select id="admin-elo-filter" onchange="adminRenderEloList()" class="bg-dark-900 border border-dark-600 rounded-xl px-3 py-2.5 text-sm text-gray-200 focus:outline-none focus:border-amber-400">
+                            <option value="all">Все игроки</option>
+                            <option value="privilege">С привилегией</option>
+                            <option value="no-privilege">Без привилегии</option>
+                            <option value="custom-avatar">Со своей аватаркой</option>
+                        </select>
+                    </div>
                     <div class="flex flex-wrap items-center gap-2 bg-dark-900/40 border border-dark-600 rounded-xl p-2.5">
                         <input id="admin-elo-bulk" type="number" placeholder="Начислить всем (+/-)" class="flex-1 min-w-[140px] bg-dark-800 border border-dark-600 rounded-lg px-3 py-2 text-xs text-gray-100 focus:outline-none focus:border-amber-400">
                         <button onclick="adminBulkElo()" class="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-dark-900 text-xs font-medium transition-all shrink-0">
@@ -753,6 +908,24 @@
                     </div>
                     <div id="admin-elo-list" class="space-y-2 text-sm"></div>
                     <p id="admin-elo-msg" class="text-sm text-gray-400"></p>
+                </div>
+
+                <div id="admin-activity-card" class="bg-dark-800 border border-dark-600 rounded-2xl p-4 md:p-6 space-y-3 scroll-mt-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h4 class="font-semibold text-gray-200">Журнал действий</h4>
+                            <p class="text-xs text-gray-500 mt-0.5">Последние изменения в админ-панели на этом устройстве</p>
+                        </div>
+                        <button type="button" onclick="adminClearLog()" class="text-xs bg-dark-700 hover:bg-dark-600 text-gray-300 px-3 py-1.5 rounded-lg border border-dark-600 transition-all">
+                            <i class="fa-solid fa-eraser mr-1"></i>Очистить журнал
+                        </button>
+                    </div>
+                    <div id="admin-activity-list" class="space-y-1.5 text-xs"></div>
+                </div>
+
+                <div class="bg-dark-800/70 border border-dark-600 rounded-2xl p-4 text-xs text-gray-400 leading-relaxed">
+                    <p class="font-semibold text-gray-200 mb-1"><i class="fa-solid fa-circle-info text-primary-light mr-1"></i>Как открыть админ-панель</p>
+                    <p>Меню аккаунта → «Админ-панель», 7 быстрых кликов по логотипу FizAI или сочетание клавиш <span class="text-gray-200 font-semibold">Ctrl+Shift+A</span>. Для входа нужен пароль администратора; после выхода из аккаунта или нажатия «Выйти из админки» доступ снова закрывается.</p>
                 </div>
             </section>
 
@@ -799,6 +972,33 @@
         // Фото временно отключены — работаем только с текстом, это заметно быстрее.
         // Короткий лимит ответа = быстрее генерация и меньше шансов на обрыв.
         const TEXT_MAX_TOKENS = 2048;
+
+        // ===== Тема оформления (светлая / тёмная) =====
+        const THEME_KEY = 'fizai_theme';
+        window.applyTheme = function (theme, save) {
+            theme = theme === 'light' ? 'light' : 'dark';
+            const root = document.documentElement;
+            root.classList.toggle('light', theme === 'light');
+            root.classList.toggle('dark', theme === 'dark');
+            const meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', theme === 'light' ? '#f1f5f9' : '#0b0f19');
+            const icon = document.getElementById('theme-icon');
+            if (icon) icon.className = theme === 'light' ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
+            const btn = document.getElementById('theme-btn');
+            if (btn) {
+                btn.title = theme === 'light' ? 'Тёмная тема' : 'Светлая тема';
+                btn.setAttribute('aria-label', btn.title);
+            }
+            if (save) { try { localStorage.setItem(THEME_KEY, theme); } catch (e) {} }
+        };
+        window.toggleTheme = function () {
+            window.applyTheme(document.documentElement.classList.contains('light') ? 'dark' : 'light', true);
+        };
+        (function initTheme() {
+            let theme = 'dark';
+            try { theme = localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'; } catch (e) {}
+            window.applyTheme(theme, false);
+        })();
 
         // «Прогреваем» серверные функции, когда пользователь открыл чат:
         // первый вопрос не будет ждать холодного старта функции.
@@ -935,7 +1135,7 @@
 
         // --- Сбор строк для перевода ---
         function collectDomTexts() {
-            const skipIds = new Set(['formulas-grid', 'calculators-grid', 'quiz-card', 'daily-card', 'lang-menu']);
+            const skipIds = new Set(['formulas-grid', 'calculators-grid', 'quiz-card', 'lang-menu']);
             const items = [];
             const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT, {
                 acceptNode(node) {
@@ -988,7 +1188,6 @@
                 if (hasRu(q.q)) set.add(norm(q.q));
                 q.options.forEach(o => { if (hasRu(o)) set.add(norm(o)); });
             });
-            (window.FIZAI_DAILY_KEYS || []).forEach(s => { if (hasRu(s)) set.add(norm(s)); });
             return set;
         }
 
@@ -1108,7 +1307,8 @@
             if (typeof renderQuiz === 'function') renderQuiz();
             if (typeof renderQuizStats === 'function') renderQuizStats();
             if (typeof renderLeaderboard === 'function') renderLeaderboard();
-            if (typeof window.renderDaily === 'function') window.renderDaily();
+            if (typeof window.renderDailyChallenge === 'function') window.renderDailyChallenge();
+            if (typeof window.renderAchievements === 'function') window.renderAchievements();
             const chat = document.getElementById('chat-container');
             if (chat && chat.dataset.greeting === '1') chat.innerHTML = typeof welcomeHTML === 'function' ? welcomeHTML() : greetingHTML();
             if (chat && chat.dataset.greeting === 'cleared') chat.innerHTML = clearedHTML();
@@ -1262,11 +1462,28 @@
                 if (typeof window.openAuthModal === 'function') window.openAuthModal('login');
                 return;
             }
+            if (tabId === 'admin') {
+                var adminUnlocked = false;
+                try { adminUnlocked = localStorage.getItem('fizai_admin_unlocked') === '1'; } catch (e) {}
+                if (!adminUnlocked) {
+                    if (typeof window.openAdminPanel === 'function') window.openAdminPanel();
+                    return;
+                }
+            }
             var prevTab = currentTab;
             currentTab = tabId;
+            if (tabId === 'admin') {
+                if (typeof window.adminRefreshAll === 'function') window.adminRefreshAll();
+            }
             if (tabId === 'rating') {
                 if (typeof window.renderLeaderboard === 'function') window.renderLeaderboard();
                 if (typeof window.renderQuizStats === 'function') window.renderQuizStats();
+            }
+            if (tabId === 'dashboard' || tabId === 'quizzes') {
+                if (typeof window.renderDailyChallenge === 'function') window.renderDailyChallenge();
+            }
+            if (tabId === 'dashboard' || tabId === 'rating') {
+                if (typeof window.renderAchievements === 'function') window.renderAchievements();
             }
             if (tabId === 'reviews') {
                 if (typeof window.renderReviews === 'function') window.renderReviews();
@@ -1479,6 +1696,11 @@
             renderCalculators(calcsDB);
             initUnitConverter();
             startQuiz();
+            if (window.fizaiAchievements && typeof window.fizaiAchievements.check === 'function') {
+                window.fizaiAchievements.check(false);
+            }
+            if (typeof window.renderDailyChallenge === 'function') window.renderDailyChallenge();
+            if (typeof window.renderAchievements === 'function') window.renderAchievements();
         });
 
         // ===== КАЛЬКУЛЯТОРЫ ДЛЯ КАЖДОЙ ФОРМУЛЫ СПРАВОЧНИКА =====
@@ -2477,8 +2699,176 @@
         window.restartQuiz = function() { startQuiz(); };
 
         // ===== Админ-панель =====
-        window.openAdminPanel = function() {
+        // Пароль нигде не хранится в открытом виде — только его SHA-256-хеш
+        function _adminSha256(str) {
+            function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+            var K = [
+                0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+                0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+                0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+                0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+                0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+                0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+                0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+                0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+            ];
+            var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+            var bytes = new TextEncoder().encode(str);
+            var len = bytes.length;
+            var paddedLen = (((len + 9) + 63) >> 6) << 6;
+            var buf = new Uint8Array(paddedLen);
+            buf.set(bytes);
+            buf[len] = 0x80;
+            var dv = new DataView(buf.buffer);
+            var bitLen = len * 8;
+            dv.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000));
+            dv.setUint32(paddedLen - 4, bitLen >>> 0);
+            var w = new Uint32Array(64);
+            for (var off = 0; off < paddedLen; off += 64) {
+                var i;
+                for (i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4);
+                for (i = 16; i < 64; i++) {
+                    var w15 = w[i - 15], w2 = w[i - 2];
+                    var s0 = rotr(w15, 7) ^ rotr(w15, 18) ^ (w15 >>> 3);
+                    var s1 = rotr(w2, 17) ^ rotr(w2, 19) ^ (w2 >>> 10);
+                    w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+                }
+                var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+                for (i = 0; i < 64; i++) {
+                    var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+                    var ch = (e & f) ^ (~e & g);
+                    var t1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+                    var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+                    var maj = (a & b) ^ (a & c) ^ (b & c);
+                    var t2 = (S0 + maj) >>> 0;
+                    h = g; g = f; f = e; e = (d + t1) >>> 0;
+                    d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+                }
+                H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+                H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+            }
+            return H.map(function (x) { return ('00000000' + x.toString(16)).slice(-8); }).join('');
+        }
+        function _adminEsc(v) {
+            return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+            });
+        }
+        function _adminDownload(filename, content, mime) {
+            try {
+                const blob = new Blob([content], { type: mime });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 0);
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+        const ADMIN_LOG_KEY = 'fizai_admin_log_v1';
+        function _adminLoadLog() {
+            try {
+                const raw = localStorage.getItem(ADMIN_LOG_KEY);
+                const arr = raw ? JSON.parse(raw) : [];
+                return Array.isArray(arr) ? arr : [];
+            } catch (e) { return []; }
+        }
+        window.adminLogAction = function (text) {
+            const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+            if (!clean) return;
+            const arr = _adminLoadLog();
+            arr.unshift({ t: Date.now(), text: clean });
+            try { localStorage.setItem(ADMIN_LOG_KEY, JSON.stringify(arr.slice(0, 40))); } catch (e) {}
+            window.adminRenderLog();
+        };
+        window.adminRenderLog = function () {
+            const el = document.getElementById('admin-activity-list');
+            if (!el) return;
+            const arr = _adminLoadLog();
+            if (!arr.length) {
+                el.innerHTML = '<p class="text-gray-500">Действий пока нет. Здесь появятся последние изменения в админ-панели.</p>';
+                return;
+            }
+            el.innerHTML = arr.map(function (item) {
+                let when = '';
+                try { when = new Date(item.t).toLocaleString('ru-RU'); } catch (e) {}
+                return `<div class="flex items-start justify-between gap-3 bg-dark-900/60 border border-dark-600 rounded-lg px-3 py-2">
+                    <span class="text-gray-200 leading-relaxed">${_adminEsc(item.text)}</span>
+                    <span class="text-[10px] text-gray-500 whitespace-nowrap shrink-0">${_adminEsc(when)}</span>
+                </div>`;
+            }).join('');
+        };
+        window.adminClearLog = function () {
+            try { localStorage.removeItem(ADMIN_LOG_KEY); } catch (e) {}
+            window.adminRenderLog();
+        };
+        window.adminRenderSummary = function () {
+            const el = document.getElementById('admin-summary');
+            if (!el) return;
+            const players = (window.fizaiElo && typeof window.fizaiElo.getPlayers === 'function') ? window.fizaiElo.getPlayers() : [];
+            const reviews = Array.isArray(window.reviewsList) ? window.reviewsList : [];
+            const customAvatars = players.filter(function (p) { return p && fizaiAvatarIsImageValue(p.avatar); }).length;
+            const totalQuizzes = players.reduce(function (s, p) { return s + (Number(p.quizzes) || 0); }, 0);
+            const avgRating = reviews.length
+                ? (reviews.reduce(function (s, r) { return s + (Number(r.rating) || 0); }, 0) / reviews.length).toFixed(1)
+                : '—';
+            const onlineEl = document.getElementById('vc-online');
+            const online = onlineEl ? onlineEl.textContent.trim() : '0';
+            const customQs = (typeof loadAdminQuizzes === 'function') ? loadAdminQuizzes().length : 0;
+            const totalQs = ((typeof quizDB !== 'undefined' && quizDB.length) ? quizDB.length : 0) + customQs;
+            const cards = [
+                { label: 'Игроков', value: players.length, icon: 'fa-users', color: 'text-primary-light' },
+                { label: 'Онлайн', value: online, icon: 'fa-signal', color: 'text-emerald-400' },
+                { label: 'Отзывы', value: reviews.length + ' · ' + avgRating + '★', icon: 'fa-star', color: 'text-amber-400' },
+                { label: 'Свои аватарки', value: customAvatars, icon: 'fa-image', color: 'text-sky-400' },
+                { label: 'Вопросы', value: totalQs, sub: '+' + customQs + ' своих', icon: 'fa-circle-question', color: 'text-rose-400' },
+                { label: 'Квизов пройдено', value: totalQuizzes, icon: 'fa-circle-check', color: 'text-accent' }
+            ];
+            el.innerHTML = cards.map(function (c) {
+                return `<div class="bg-dark-800 border border-dark-600 rounded-2xl px-4 py-3.5">
+                    <p class="text-[10px] text-gray-500 uppercase tracking-wider flex items-center gap-1.5"><i class="fa-solid ${c.icon}"></i>${_adminEsc(c.label)}</p>
+                    <p class="text-xl md:text-2xl font-extrabold ${c.color} mt-1 truncate" title="${_adminEsc(String(c.value))}">${_adminEsc(String(c.value))}</p>
+                    ${c.sub ? `<p class="text-[10px] text-gray-500 mt-0.5">${_adminEsc(c.sub)}</p>` : ''}
+                </div>`;
+            }).join('');
+        };
+        window.adminScrollTo = function (id) {
+            const el = document.getElementById(id);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+        window.adminRefreshAll = function () {
+            try { renderAdminList(); } catch (e) {}
+            window.adminRenderSummary();
+            window.adminRenderLog();
+            const eloMsg = document.getElementById('admin-elo-msg');
+            const revMsg = document.getElementById('admin-reviews-msg');
+            if (eloMsg) eloMsg.textContent = 'Обновляем данные...';
+            if (revMsg) revMsg.textContent = 'Загружаем отзывы...';
+            let refresh = null;
+            if (window.fizaiElo && typeof window.fizaiElo.refresh === 'function') {
+                refresh = window.fizaiElo.refresh();
+            }
+            Promise.resolve(refresh).catch(function (e) {
+                const text = 'Ошибка: ' + ((e && e.message) ? e.message : e);
+                if (eloMsg) eloMsg.textContent = text;
+                if (revMsg) revMsg.textContent = text;
+            }).then(function () {
+                if (eloMsg) eloMsg.textContent = '';
+                if (revMsg) revMsg.textContent = '';
+                if (typeof window.adminRenderEloList === 'function') window.adminRenderEloList();
+                if (typeof window.adminRenderReviews === 'function') window.adminRenderReviews();
+                window.adminRenderSummary();
+            });
+        };
+        window.openAdminPanel = function () {
             if (!(window.fizaiAuth && window.fizaiAuth.isSignedIn())) { openAuthModal('login'); return; }
+            let unlocked = false;
+            try { unlocked = localStorage.getItem('fizai_admin_unlocked') === '1'; } catch (e) {}
+            if (unlocked) { switchTab('admin'); return; }
             const modal = document.getElementById('admin-modal');
             const input = document.getElementById('admin-modal-password');
             const msg = document.getElementById('admin-modal-msg');
@@ -2494,20 +2884,21 @@
             const input = document.getElementById('admin-modal-password');
             const msg = document.getElementById('admin-modal-msg');
             const entered = input ? input.value : '';
-            const ADMIN_PASSWORD = 'Leakty123!';
-            if (entered !== ADMIN_PASSWORD) {
+            const ADMIN_PASSWORD_HASH = 'a401c3e07c5c9fe3997430da0646603d5de992e41f2bb44b97ddfc55c70f8443';
+            if (_adminSha256(entered) !== ADMIN_PASSWORD_HASH) {
                 if (msg) { msg.textContent = 'Неверный пароль.'; msg.classList.remove('hidden'); }
                 return;
             }
             closeAdminModal();
             try { localStorage.setItem('fizai_admin_unlocked', '1'); } catch (e) {}
-            if (typeof refreshAdminNav === 'function') refreshAdminNav();
+            if (input) input.value = '';
             switchTab('admin');
-            renderAdminList();
-            if (typeof adminLoadEloPlayers === 'function') adminLoadEloPlayers();
-            if (typeof adminRenderReviews === 'function') adminRenderReviews();
         };
-        window.lockAdminPanel = function() { switchTab('dashboard'); };
+        window.lockAdminPanel = function() {
+            try { localStorage.removeItem('fizai_admin_unlocked'); } catch (e) {}
+            window.closeAdminModal();
+            switchTab('dashboard');
+        };
         window.adminAddQuestion = function() {
             const grade = Number(document.getElementById('admin-grade').value);
             const q = document.getElementById('admin-q').value.trim();
@@ -2515,55 +2906,180 @@
             const o1 = document.getElementById('admin-o1').value.trim();
             const o2 = document.getElementById('admin-o2').value.trim();
             const o3 = document.getElementById('admin-o3').value.trim();
+            const correctEl = document.getElementById('admin-correct');
+            const correct = correctEl ? Number(correctEl.value) : 0;
             const msg = document.getElementById('admin-msg');
-            if (!q || !o0 || !o1) { if (msg) msg.textContent = 'Заполните вопрос и минимум 2 варианта.'; return; }
-            const opts = [o0, o1, o2 || '—', o3 || '—'].filter(Boolean);
+            const setMsg = function (text, isError) {
+                if (!msg) return;
+                msg.textContent = text;
+                msg.className = 'text-sm ' + (isError ? 'text-red-300' : 'text-emerald-300');
+            };
+            if (!q || !o0 || !o1) { setMsg('Заполните вопрос и минимум 2 варианта (A и B).', true); return; }
+            if (o3 && !o2) { setMsg('Заполните вариант C, прежде чем указывать вариант D.', true); return; }
+            const rawOpts = [o0, o1, o2, o3];
+            if (!rawOpts[correct] || !isFinite(correct)) { setMsg('Выбранный правильный ответ не заполнен.', true); return; }
+            const opts = rawOpts.filter(Boolean);
             const arr = loadAdminQuizzes();
-            arr.push({ grade: grade, q: q, options: opts, correct: 0, _custom: true, _id: Date.now() });
+            arr.push({ grade: grade, q: q, options: opts, correct: correct, _custom: true, _id: Date.now() + '_' + Math.random().toString(36).slice(2, 6) });
             saveAdminQuizzes(arr);
-            // очистка формы
             ['admin-q','admin-o0','admin-o1','admin-o2','admin-o3'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = ''; });
-            if (msg) msg.textContent = 'Вопрос добавлен.';
+            if (correctEl) correctEl.value = '0';
+            setMsg('Вопрос добавлен в квизы ' + grade + ' класса.', false);
             renderAdminList();
+            window.adminLogAction('Добавлен вопрос для ' + grade + ' класса: ' + q.slice(0, 80));
         };
         window.renderAdminList = function() {
             const el = document.getElementById('admin-list');
             if (!el) return;
-            const arr = loadAdminQuizzes();
-            if (!arr.length) { el.innerHTML = '<p class="text-gray-500">Пользовательских вопросов пока нет.</p>'; return; }
-            el.innerHTML = arr.map(function (q, idx) {
-                return `<div class="flex items-center justify-between bg-dark-900/60 border border-dark-600 rounded-lg px-3 py-2 gap-3">
-                    <div class="min-w-0 flex-1">
-                        <span class="text-[10px] text-amber-400">${q.grade} кл.</span>
-                        <p class="text-gray-200 truncate">${q.q}</p>
+            const all = loadAdminQuizzes();
+            const gradeFilter = document.getElementById('admin-quiz-filter');
+            const searchEl = document.getElementById('admin-quiz-search');
+            const gradeVal = gradeFilter ? gradeFilter.value : 'all';
+            const search = searchEl ? searchEl.value.trim().toLowerCase() : '';
+            const countEl = document.getElementById('admin-quiz-count');
+            const filtered = all.filter(function (q) {
+                if (gradeVal !== 'all' && String(q.grade) !== String(gradeVal)) return false;
+                if (!search) return true;
+                const hay = [q.q].concat(Array.isArray(q.options) ? q.options : []).join(' ').toLowerCase();
+                return hay.indexOf(search) !== -1;
+            });
+            if (countEl) countEl.textContent = (gradeVal !== 'all' || search) ? ('Показано ' + filtered.length + ' из ' + all.length) : (all.length + ' ' + (all.length % 10 === 1 && all.length % 100 !== 11 ? 'вопрос' : 'вопросов'));
+            if (!all.length) {
+                el.innerHTML = '<p class="text-gray-500">Пользовательских вопросов пока нет. Добавьте первый вопрос выше.</p>';
+                return;
+            }
+            if (!filtered.length) {
+                el.innerHTML = '<p class="text-gray-500">По выбранному фильтру вопросов не найдено.</p>';
+                return;
+            }
+            el.innerHTML = filtered.map(function (q) {
+                const opts = Array.isArray(q.options) ? q.options : [];
+                const correctText = opts[q.correct] != null ? opts[q.correct] : '—';
+                const idKey = q._id != null ? String(q._id) : ('idx:' + all.indexOf(q));
+                return `<div class="bg-dark-900/60 border border-dark-600 rounded-lg px-3 py-2.5 space-y-1.5">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <span class="text-[10px] text-amber-400">${_adminEsc(q.grade)} кл.</span>
+                            <p class="text-gray-200 break-words">${_adminEsc(q.q)}</p>
+                            <p class="text-[11px] text-emerald-300/90 mt-1"><i class="fa-solid fa-check mr-1"></i>Правильный ответ: ${_adminEsc(correctText)}</p>
+                            <p class="text-[11px] text-gray-500 mt-0.5">Варианты: ${opts.map(function (o) { return _adminEsc(o); }).join(' · ')}</p>
+                        </div>
+                        <button onclick="adminDeleteQuestion('${_adminEsc(idKey)}')" class="shrink-0 text-red-400 hover:text-red-300 text-xs px-2.5 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 transition-all">Удалить</button>
                     </div>
-                    <button onclick="adminDeleteQuestion(${idx})" class="shrink-0 text-red-400 hover:text-red-300 text-xs px-2 py-1 rounded bg-red-500/10 hover:bg-red-500/20 transition-all">Удалить</button>
                 </div>`;
             }).join('');
         };
-        window.adminDeleteQuestion = function(idx) {
+        window.adminDeleteQuestion = function(id) {
             const arr = loadAdminQuizzes();
+            const key = String(id == null ? '' : id);
+            let idx = arr.findIndex(function (q) { return q && q._id != null && String(q._id) === key; });
+            if (idx === -1 && key.indexOf('idx:') === 0) {
+                const rawIdx = parseInt(key.slice(4), 10);
+                if (isFinite(rawIdx) && rawIdx >= 0 && rawIdx < arr.length) idx = rawIdx;
+            }
+            if (idx === -1) idx = parseInt(key, 10);
+            if (!isFinite(idx) || idx < 0 || idx >= arr.length) return;
+            const removed = arr[idx];
             arr.splice(idx, 1);
             saveAdminQuizzes(arr);
             renderAdminList();
+            const msg = document.getElementById('admin-quiz-tools-msg');
+            if (msg) msg.textContent = 'Вопрос удалён.';
+            window.adminLogAction('Удалён вопрос: ' + String((removed && removed.q) || '').slice(0, 80));
+        };
+        window.adminExportQuizzes = function() {
+            const msg = document.getElementById('admin-quiz-tools-msg');
+            const arr = loadAdminQuizzes().map(function (q) {
+                return { grade: q.grade, q: q.q, options: Array.isArray(q.options) ? q.options.slice() : [], correct: q.correct };
+            });
+            if (!arr.length) {
+                if (msg) msg.textContent = 'Нет пользовательских вопросов для экспорта.';
+                return;
+            }
+            const d = new Date();
+            const stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            const payload = { version: 1, exportedAt: new Date().toISOString(), questions: arr };
+            const ok = _adminDownload('fizai-quizzes-' + stamp + '.json', JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+            if (msg) msg.textContent = ok ? ('Экспортировано вопросов: ' + arr.length + '.') : 'Не удалось создать файл экспорта.';
+        };
+        window.adminImportQuizzes = function(event) {
+            const input = event && event.target;
+            const file = input && input.files && input.files[0];
+            const msg = document.getElementById('admin-quiz-tools-msg');
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function () {
+                try {
+                    let parsed = JSON.parse(String(reader.result || ''));
+                    const list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.questions) ? parsed.questions : null);
+                    if (!list) throw new Error('Ожидается массив вопросов или объект с полем questions');
+                    const existing = loadAdminQuizzes();
+                    const seen = {};
+                    existing.forEach(function (q) { seen[String(q.grade) + '|' + String(q.q) + '|' + (Array.isArray(q.options) ? q.options.join('|') : '')] = true; });
+                    const added = [];
+                    let skipped = 0;
+                    list.forEach(function (raw, i) {
+                        const grade = Number(raw && raw.grade);
+                        const qText = raw && typeof raw.q === 'string' ? raw.q.trim().slice(0, 400) : '';
+                        const rawOpts = raw && Array.isArray(raw.options) ? raw.options : [];
+                        const opts = rawOpts.map(function (o) { return String(o == null ? '' : o).trim().slice(0, 200); }).filter(Boolean).slice(0, 4);
+                        const correct = Number(raw && raw.correct);
+                        if (QUIZ_GRADES.indexOf(grade) === -1 || !qText || opts.length < 2 || !isFinite(correct) || correct < 0 || correct >= opts.length) {
+                            skipped++;
+                            return;
+                        }
+                        const sig = grade + '|' + qText + '|' + opts.join('|');
+                        if (seen[sig]) { skipped++; return; }
+                        seen[sig] = true;
+                        added.push({ grade: grade, q: qText, options: opts, correct: correct, _custom: true, _id: 'imp_' + Date.now() + '_' + i });
+                    });
+                    if (!added.length) {
+                        if (msg) msg.textContent = 'Не добавлено ни одного вопроса. Проверьте формат JSON (пропущено/дубликатов: ' + skipped + ').';
+                        return;
+                    }
+                    saveAdminQuizzes(existing.concat(added));
+                    renderAdminList();
+                    if (msg) msg.textContent = 'Импортировано вопросов: ' + added.length + (skipped ? ' · пропущено: ' + skipped : '') + '.';
+                    window.adminLogAction('Импортировано вопросов: ' + added.length);
+                } catch (e) {
+                    if (msg) msg.textContent = 'Ошибка импорта: ' + ((e && e.message) ? e.message : e);
+                } finally {
+                    if (input) input.value = '';
+                }
+            };
+            reader.onerror = function () { if (msg) msg.textContent = 'Не удалось прочитать файл.'; if (input) input.value = ''; };
+            reader.readAsText(file, 'utf-8');
+        };
+        window.adminClearAllQuizzes = function() {
+            const msg = document.getElementById('admin-quiz-tools-msg');
+            const arr = loadAdminQuizzes();
+            if (!arr.length) { if (msg) msg.textContent = 'Пользовательских вопросов нет.'; return; }
+            if (!window.confirm('Удалить все пользовательские вопросы (' + arr.length + ')? Это действие нельзя отменить.')) return;
+            saveAdminQuizzes([]);
+            renderAdminList();
+            if (msg) msg.textContent = 'Все пользовательские вопросы удалены.';
+            window.adminLogAction('Очищены все пользовательские вопросы (' + arr.length + ')');
         };
 
-        // Показать/скрыть пункт «Админ-панель» в меню
-        function refreshAdminNav() {
-            const btn = document.getElementById('nav-admin');
-            if (!btn) return;
-            const unlocked = localStorage.getItem('fizai_admin_unlocked') === '1';
-            btn.classList.toggle('hidden', !unlocked);
-        }
-        // Админ-панель скрыта по умолчанию; показывается только после ввода пароля Leakty123!
-        (function () {
-            try {
-                // не автозагружаем разблокировку — пользователь должен ввести пароль
-            } catch (e) {}
-        })();
-        window.refreshAdminNav = refreshAdminNav;
-        setTimeout(refreshAdminNav, 100);
-        window.addEventListener('storage', refreshAdminNav);
+        // Скрытый вход в админку: 7 быстрых кликов по логотипу или Ctrl+Shift+A
+        var _brandTaps = 0, _brandTapTimer = null;
+        window.handleBrandTap = function () {
+            _brandTaps += 1;
+            if (_brandTapTimer) clearTimeout(_brandTapTimer);
+            _brandTapTimer = setTimeout(function () { _brandTaps = 0; _brandTapTimer = null; }, 2500);
+            if (_brandTaps >= 7) {
+                _brandTaps = 0;
+                clearTimeout(_brandTapTimer);
+                _brandTapTimer = null;
+                openAdminPanel();
+            }
+        };
+        document.addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'A' || e.key === 'a' || e.code === 'KeyA')) {
+                e.preventDefault();
+                openAdminPanel();
+            }
+        });
 
         // ===== Прогресс квизов =====
         const QUIZ_PROGRESS_KEY = 'fizai_quiz_progress_v1';
@@ -2589,6 +3105,10 @@
                 while (arr.length > 200) arr.shift();
                 localStorage.setItem(QUIZ_PROGRESS_KEY, JSON.stringify(arr));
             } catch (e) {}
+            // Синхронизация прогресса с аккаунтом (Firebase)
+            if (window.fizaiDailySync && typeof window.fizaiDailySync.pushSoon === 'function') {
+                window.fizaiDailySync.pushSoon('quiz');
+            }
             // ELO за квиз (для вошедших игроков)
             try {
                 quizEloGain = (window.fizaiElo && typeof window.fizaiElo.earnedFor === 'function')
@@ -2605,6 +3125,11 @@
                             }
                         });
                     }
+                }
+            } catch (e) {}
+            try {
+                if (window.fizaiAchievements && typeof window.fizaiAchievements.check === 'function') {
+                    window.fizaiAchievements.check(true);
                 }
             } catch (e) {}
         }
@@ -2783,6 +3308,801 @@
         }
         window.renderQuizStats = renderQuizStats;
 
+        // ===== ЗАДАЧА ДНЯ =====
+        const DAILY_STATE_KEY = 'fizai_daily_v1';
+        const ACHIEVEMENTS_UNLOCKED_KEY = 'fizai_achievements_unlocked_v1';
+        const ACHIEVEMENTS_SEEN_KEY = 'fizai_achievements_seen_v1';
+        const DAILY_ELO_CORRECT = 5;
+        const DAILY_ELO_ATTEMPT = 1;
+        let dailyRenderedDate = '';
+
+        function dailyDateKey(d) {
+            d = d || new Date();
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+        function dailyDateFromKey(key) {
+            const parts = String(key || '').split('-').map(Number);
+            if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return null;
+            return new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+        function dailyDefaultGrade() {
+            try {
+                const progress = typeof loadQuizProgress === 'function' ? loadQuizProgress() : [];
+                for (let i = progress.length - 1; i >= 0; i--) {
+                    const g = Number(progress[i].grade);
+                    if (QUIZ_GRADES.indexOf(g) !== -1) return g;
+                }
+            } catch (e) {}
+            return 9;
+        }
+        function loadDailyState() {
+            let state = null;
+            try {
+                const raw = localStorage.getItem(DAILY_STATE_KEY);
+                state = raw ? JSON.parse(raw) : null;
+            } catch (e) { state = null; }
+            if (!state || typeof state !== 'object') state = {};
+            if (!state.history || typeof state.history !== 'object') state.history = {};
+            const grade = Number(state.grade);
+            state.grade = QUIZ_GRADES.indexOf(grade) !== -1 ? grade : dailyDefaultGrade();
+            return state;
+        }
+        function saveDailyState(state, options) {
+            try {
+                const keys = Object.keys(state.history || {}).sort();
+                while (keys.length > 400) {
+                    delete state.history[keys.shift()];
+                }
+                localStorage.setItem(DAILY_STATE_KEY, JSON.stringify(state));
+            } catch (e) {}
+            // Синхронизация серии с аккаунтом (Firebase)
+            if (!(options && options.skipCloud) && window.fizaiDailySync && typeof window.fizaiDailySync.pushSoon === 'function') {
+                window.fizaiDailySync.pushSoon('daily');
+            }
+        }
+        function dailyHash(str) {
+            let h = 2166136261;
+            for (let i = 0; i < String(str).length; i++) {
+                h ^= String(str).charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return h >>> 0;
+        }
+        function dailyShuffle(arr, seed) {
+            const r = arr.slice();
+            let s = seed >>> 0;
+            function rnd() {
+                s = (s + 0x6D2B79F5) >>> 0;
+                let t = s;
+                t = Math.imul(t ^ (t >>> 15), t | 1);
+                t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            }
+            for (let i = r.length - 1; i > 0; i--) {
+                const j = Math.floor(rnd() * (i + 1));
+                const tmp = r[i]; r[i] = r[j]; r[j] = tmp;
+            }
+            return r;
+        }
+        function dailyQuestion() {
+            const state = loadDailyState();
+            const grade = state.grade;
+            const pool = quizDB.filter(function (q) { return Number(q.grade) === grade; });
+            if (!pool.length) return null;
+            const today = dailyDateKey();
+            const seed = dailyHash(today + '|' + grade);
+            const q = pool[seed % pool.length];
+            const opts = dailyShuffle(q.options.map(function (text, i) {
+                return { text: text, ok: i === q.correct };
+            }), seed ^ 0x9e3779b9);
+            return {
+                grade: grade,
+                text: q.q,
+                opts: opts,
+                correctIndex: opts.findIndex(function (o) { return o.ok; })
+            };
+        }
+        function dailyStreak(history) {
+            history = history || {};
+            const cur = new Date();
+            if (!history[dailyDateKey(cur)]) cur.setDate(cur.getDate() - 1);
+            let streak = 0;
+            while (history[dailyDateKey(cur)] && streak < 3650) {
+                streak++;
+                cur.setDate(cur.getDate() - 1);
+            }
+            return streak;
+        }
+        function dailyBestStreak(history) {
+            history = history || {};
+            const dates = Object.keys(history).filter(function (k) { return !!dailyDateFromKey(k); }).sort();
+            let best = 0;
+            let cur = 0;
+            let prev = null;
+            dates.forEach(function (key) {
+                const d = dailyDateFromKey(key);
+                if (prev) {
+                    const next = new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + 1);
+                    cur = dailyDateKey(next) === key ? cur + 1 : 1;
+                } else {
+                    cur = 1;
+                }
+                if (cur > best) best = cur;
+                prev = d;
+            });
+            return best;
+        }
+        function dailyTotals(state) {
+            state = state || loadDailyState();
+            const history = state.history || {};
+            const keys = Object.keys(history);
+            let correct = 0;
+            keys.forEach(function (k) { if (history[k] && history[k].correct) correct++; });
+            return {
+                total: keys.length,
+                correct: correct,
+                streak: dailyStreak(history),
+                bestStreak: dailyBestStreak(history)
+            };
+        }
+        function dailyIsSignedIn() {
+            return !!(window.fizaiAuth && typeof window.fizaiAuth.isSignedIn === 'function' && window.fizaiAuth.isSignedIn());
+        }
+        function dailyClaimPendingElo() {
+            if (!dailyIsSignedIn()) return;
+            if (!(window.fizaiElo && typeof window.fizaiElo.awardBonus === 'function')) return;
+            if (dailyClaimPendingElo._busy) return;
+            const state = loadDailyState();
+            let total = 0;
+            const claimedKeys = [];
+            Object.keys(state.history).forEach(function (key) {
+                const item = state.history[key];
+                if (item && Number(item.pendingElo) > 0 && !item.eloAwarded) {
+                    total += Number(item.pendingElo) || 0;
+                    claimedKeys.push(key);
+                }
+            });
+            if (!total) return;
+            total = Math.min(total, 1000);
+            dailyClaimPendingElo._busy = true;
+            window.fizaiElo.awardBonus(total).then(function (res) {
+                if (!res || res.error) return;
+                const fresh = loadDailyState();
+                claimedKeys.forEach(function (key) {
+                    const item = fresh.history[key];
+                    if (item && Number(item.pendingElo) > 0 && !item.eloAwarded) {
+                        item.eloAwarded = true;
+                        item.pendingElo = 0;
+                    }
+                });
+                saveDailyState(fresh);
+                renderDailyChallenge();
+                if (window.fizaiAchievements && typeof window.fizaiAchievements.check === 'function') {
+                    window.fizaiAchievements.check(true);
+                }
+                if (typeof window.fizaiToast === 'function') {
+                    window.fizaiToast('+' + total + ' ELO ' + pick('за задачу дня', 'for the daily challenge'), 'success');
+                }
+            }).catch(function (e) {
+                console.warn('Задача дня: ELO не начислено:', e && e.message);
+            }).then(function () {
+                dailyClaimPendingElo._busy = false;
+            });
+        }
+        window.dailySetGrade = function (g) {
+            const grade = Number(g);
+            if (QUIZ_GRADES.indexOf(grade) === -1) return;
+            const state = loadDailyState();
+            if (state.history[dailyDateKey()]) return;
+            state.grade = grade;
+            saveDailyState(state);
+            renderDailyChallenge();
+        };
+        window.dailyAnswer = function (index) {
+            const today = dailyDateKey();
+            // Если вкладка была открыта до полуночи — сначала показываем новый вопрос.
+            if (dailyRenderedDate && dailyRenderedDate !== today) {
+                renderDailyChallenge();
+                return;
+            }
+            const state = loadDailyState();
+            if (state.history[today]) return;
+            const question = dailyQuestion();
+            if (!question) return;
+            const chosen = Number(index);
+            if (!Number.isInteger(chosen) || chosen < 0 || chosen >= question.opts.length) return;
+            const correct = !!question.opts[chosen].ok;
+            const bonus = correct ? DAILY_ELO_CORRECT : DAILY_ELO_ATTEMPT;
+            state.history[today] = {
+                correct: correct,
+                grade: question.grade,
+                q: question.text,
+                options: question.opts.map(function (o) { return o.text; }),
+                chosen: chosen,
+                correctIndex: question.correctIndex,
+                at: Date.now(),
+                pendingElo: bonus,
+                eloAwarded: false
+            };
+            state.grade = question.grade;
+            saveDailyState(state);
+            renderDailyChallenge();
+            if (window.fizaiAchievements && typeof window.fizaiAchievements.check === 'function') {
+                window.fizaiAchievements.check(true);
+            }
+            dailyClaimPendingElo();
+        };
+        window.dailyAskAI = function () {
+            if (!dailyIsSignedIn()) {
+                if (typeof window.openAuthModal === 'function') window.openAuthModal('login');
+                return;
+            }
+            const state = loadDailyState();
+            const entry = state.history[dailyDateKey()];
+            const question = dailyQuestion();
+            const text = entry ? entry.q : (question ? question.text : '');
+            if (!text) return;
+            const prefix = pick('Помоги разобраться с задачей: ', 'Help me understand this problem: ');
+            if (typeof window.sendPresetPrompt === 'function') {
+                window.sendPresetPrompt(prefix + text);
+            } else if (typeof switchTab === 'function') {
+                switchTab('ai');
+            }
+        };
+        function dailyOptionClass(answered, isCorrect, isChosen) {
+            if (!answered) return 'bg-dark-700 hover:bg-dark-600 border-dark-600 text-gray-200';
+            if (isCorrect) return 'bg-emerald-600/20 border-emerald-500 text-emerald-300';
+            if (isChosen) return 'bg-red-500/20 border-red-500 text-red-300';
+            return 'bg-dark-800 border-dark-600 text-gray-500';
+        }
+        function renderDailyChallenge() {
+            const containers = [
+                document.getElementById('daily-challenge-dashboard'),
+                document.getElementById('daily-challenge-quizzes')
+            ].filter(Boolean);
+            if (!containers.length) return;
+            const state = loadDailyState();
+            const totals = dailyTotals(state);
+            const today = dailyDateKey();
+            dailyRenderedDate = today;
+            const entry = state.history[today] || null;
+            const question = dailyQuestion();
+            if (!question) {
+                containers.forEach(function (el) {
+                    el.innerHTML = `<div class="bg-dark-800 border border-dark-600 rounded-2xl p-5 text-sm text-gray-400">${pick('Пока нет вопросов для задачи дня.', 'No daily challenge questions yet.')}</div>`;
+                });
+                return;
+            }
+            const answered = !!entry;
+            const grade = entry ? Number(entry.grade) || question.grade : state.grade;
+            const options = entry ? (entry.options || []) : question.opts.map(function (o) { return o.text; });
+            const correctIndex = entry ? Number(entry.correctIndex) : question.correctIndex;
+            const chosen = entry ? Number(entry.chosen) : -1;
+            const isCorrect = !!(entry && entry.correct);
+            const bonus = isCorrect ? DAILY_ELO_CORRECT : DAILY_ELO_ATTEMPT;
+            const signedIn = dailyIsSignedIn();
+            const streak = totals.streak;
+            const bestStreak = totals.bestStreak;
+            const streakLabel = `${streak} ${pick(pluralDays(streak), streak === 1 ? 'day' : 'days')}`;
+            const gradeLabel = `${grade} ${pick('класс', 'grade')}`;
+            const optionsHtml = options.map(function (text, i) {
+                const cls = dailyOptionClass(answered, i === correctIndex, i === chosen);
+                return `<button ${answered ? 'disabled' : ''} onclick="dailyAnswer(${i})" class="w-full text-left px-3.5 py-3 rounded-xl border transition-all ${cls} flex items-center gap-3 ${answered ? 'cursor-default' : 'cursor-pointer'}">
+                    <span class="w-6 h-6 rounded-full bg-dark-900/60 text-[11px] flex items-center justify-center shrink-0 font-bold">${'ABCD'[i] || (i + 1)}</span>
+                    <span class="text-sm leading-snug">${T(text)}</span>
+                </button>`;
+            }).join('');
+            let feedback = '';
+            if (!answered) {
+                feedback = `<span class="text-gray-500">${pick('Выбери ответ — это займёт минуту.', 'Pick an answer — it takes a minute.')}</span>`;
+            } else if (isCorrect) {
+                feedback = `<span class="text-emerald-400 font-medium inline-flex items-center gap-1.5"><i class="fa-solid fa-circle-check"></i>${pick('Верно!', 'Correct!')}</span> <span class="text-gray-400">+${bonus} ELO</span>`;
+            } else {
+                feedback = `<span class="text-red-400 font-medium inline-flex items-center gap-1.5"><i class="fa-solid fa-circle-xmark"></i>${pick('Неверно.', 'Wrong.')}</span> <span class="text-gray-400">${pick('Правильный ответ:', 'Correct answer:')} ${T(options[correctIndex] || '')}</span>`;
+            }
+            let eloNote = '';
+            if (answered) {
+                if (entry && entry.eloAwarded) {
+                    eloNote = `<span class="text-[11px] text-emerald-400/90"><i class="fa-solid fa-bolt mr-1"></i>${pick('ELO начислено', 'ELO awarded')}</span>`;
+                } else if (entry && Number(entry.pendingElo) > 0) {
+                    eloNote = signedIn
+                        ? `<span class="text-[11px] text-amber-300/90"><i class="fa-solid fa-bolt mr-1"></i>${pick('ELO начислится чуть позже', 'ELO will be awarded shortly')}</span>`
+                        : `<button onclick="openAuthModal('login')" class="text-[11px] text-amber-300 hover:text-amber-200 underline underline-offset-2"><i class="fa-solid fa-bolt mr-1"></i>${pick('Войдите, чтобы получить ELO', 'Sign in to claim ELO')}</button>`;
+                }
+            } else {
+                eloNote = signedIn
+                    ? `<span class="text-[11px] text-gray-500"><i class="fa-solid fa-bolt mr-1 text-amber-400"></i>+${DAILY_ELO_CORRECT} ELO ${pick('за верный ответ', 'for a correct answer')}</span>`
+                    : `<button onclick="openAuthModal('login')" class="text-[11px] text-amber-300 hover:text-amber-200 underline underline-offset-2"><i class="fa-solid fa-bolt mr-1"></i>${pick('Войдите, чтобы получать ELO', 'Sign in to earn ELO')}</button>`;
+            }
+            const gradeControl = answered
+                ? `<span class="text-xs font-semibold text-primary-light bg-primary/15 border border-primary/30 px-2.5 py-1 rounded-full">${gradeLabel}</span>`
+                : `<label class="flex items-center gap-1.5 text-[11px] text-gray-400">
+                    <span class="hidden sm:inline">${pick('Класс', 'Grade')}</span>
+                    <select onchange="dailySetGrade(this.value)" class="bg-dark-700 border border-dark-600 text-gray-200 text-xs rounded-lg px-2 py-1.5 focus:outline-none focus:border-primary">
+                        ${QUIZ_GRADES.map(function (g) { return `<option value="${g}" ${g === grade ? 'selected' : ''}>${g}</option>`; }).join('')}
+                    </select>
+                </label>`;
+            const html = `
+                <div class="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-dark-800 to-primary/10 p-5 md:p-6">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-12 h-12 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-xl shrink-0">
+                                <i class="fa-solid fa-calendar-day"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 class="text-lg font-bold text-white">${pick('Задача дня', 'Daily challenge')}</h3>
+                                    <span class="text-[10px] font-semibold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full">${pick('до', 'up to')} +${DAILY_ELO_CORRECT} ELO</span>
+                                </div>
+                                <p class="text-xs text-gray-400 mt-0.5">${pick('Один вопрос в день. Отвечай, чтобы не потерять серию.', 'One question a day. Answer to keep your streak.')}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="inline-flex items-center gap-1.5 text-xs font-semibold ${streak > 0 ? 'text-orange-300 bg-orange-500/15 border-orange-500/30' : 'text-gray-400 bg-dark-700/70 border-dark-600'} border px-2.5 py-1 rounded-full" title="${pick('Текущая серия', 'Current streak')}">
+                                <i class="fa-solid fa-fire"></i>${streakLabel}
+                            </span>
+                            ${gradeControl}
+                        </div>
+                    </div>
+                    <div class="mt-4 rounded-xl border border-dark-600 bg-dark-900/60 p-4 md:p-5">
+                        <p class="text-sm md:text-base font-medium text-gray-100 leading-relaxed">${T(entry ? entry.q : question.text)}</p>
+                        <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2" role="group" aria-label="${pick('Варианты ответа', 'Answer options')}">
+                            ${optionsHtml}
+                        </div>
+                    </div>
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                        <div class="text-sm min-h-[20px]" aria-live="polite">${feedback} ${eloNote ? '<span class="ml-1">' + eloNote + '</span>' : ''}</div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[11px] text-gray-500">${pick('Лучшая серия', 'Best streak')}: <span class="text-gray-300 font-semibold">${bestStreak}</span></span>
+                            ${answered ? `<span class="text-[11px] text-gray-500 hidden sm:inline">${pick('Новая задача — завтра', 'New challenge tomorrow')}</span>` : ''}
+                            <button onclick="switchTab('quizzes')" class="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-medium rounded-xl transition-all">
+                                <i class="fa-solid fa-play mr-1"></i>${pick('Пройти квиз', 'Take a quiz')}
+                            </button>
+                            ${answered ? `<button onclick="dailyAskAI()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium rounded-xl transition-all"><i class="fa-solid fa-robot mr-1"></i>${pick('Спросить у ИИ', 'Ask AI')}</button>` : ''}
+                        </div>
+                    </div>
+                </div>`;
+            containers.forEach(function (el) { el.innerHTML = html; });
+        }
+        window.renderDailyChallenge = renderDailyChallenge;
+        window.fizaiDaily = {
+            render: renderDailyChallenge,
+            claimPendingElo: dailyClaimPendingElo,
+            onAuthChange: function () {
+                renderDailyChallenge();
+                dailyClaimPendingElo();
+            }
+        };
+
+        // ===== Синхронизация серии дня и прогресса квизов с аккаунтом =====
+        // Данные хранятся в Firebase по пути users/{uid}/daily и users/{uid}/quizProgress,
+        // поэтому после входа серия одинаковая на всех устройствах.
+        (function initAccountProgressSync() {
+            let syncUid = null;
+            let dailyRef = null;
+            let quizRef = null;
+            let dailyTimer = null;
+            let quizTimer = null;
+            let applyingRemote = false;
+            let readyWaiters = [];
+            const PROGRESS_OWNER_KEY = 'fizai_progress_owner_v1';
+
+            // При смене аккаунта на одном устройстве не переносим чужую серию в новый аккаунт
+            function resetLocalProgressForAccount() {
+                try {
+                    localStorage.removeItem(DAILY_STATE_KEY);
+                    localStorage.removeItem(QUIZ_PROGRESS_KEY);
+                    localStorage.removeItem(ACHIEVEMENTS_UNLOCKED_KEY);
+                    localStorage.removeItem(ACHIEVEMENTS_SEEN_KEY);
+                } catch (e) {}
+            }
+
+            function hasFirebase() {
+                return typeof firebase !== 'undefined' && typeof firebase.database === 'function';
+            }
+            function cleanDaily(state) {
+                const out = { history: {} };
+                const history = (state && state.history) || {};
+                Object.keys(history).forEach(function (key) {
+                    const item = history[key];
+                    if (item && typeof item === 'object') out.history[key] = item;
+                });
+                const grade = Number(state && state.grade);
+                if (QUIZ_GRADES.indexOf(grade) !== -1) out.grade = grade;
+                return out;
+            }
+            function mergeDaily(local, remote) {
+                const a = cleanDaily(local);
+                const b = cleanDaily(remote);
+                const out = { history: {} };
+                Object.keys(a.history).forEach(function (key) { out.history[key] = a.history[key]; });
+                Object.keys(b.history).forEach(function (key) {
+                    const mine = out.history[key];
+                    const theirs = b.history[key];
+                    if (!mine) { out.history[key] = theirs; return; }
+                    const takeTheirs = (Number(theirs.at) || 0) > (Number(mine.at) || 0);
+                    const merged = Object.assign({}, takeTheirs ? mine : theirs, takeTheirs ? theirs : mine);
+                    const awarded = !!(mine.eloAwarded || theirs.eloAwarded);
+                    merged.eloAwarded = awarded;
+                    merged.pendingElo = awarded ? 0 : Math.max(Number(mine.pendingElo) || 0, Number(theirs.pendingElo) || 0);
+                    out.history[key] = merged;
+                });
+                const historyKeys = Object.keys(out.history).sort();
+                while (historyKeys.length > 400) {
+                    delete out.history[historyKeys.shift()];
+                }
+                const ga = Number(a.grade);
+                const gb = Number(b.grade);
+                out.grade = QUIZ_GRADES.indexOf(ga) !== -1 ? ga : (QUIZ_GRADES.indexOf(gb) !== -1 ? gb : dailyDefaultGrade());
+                return out;
+            }
+            function dailyNeedsPush(local, remote) {
+                const a = cleanDaily(local);
+                const b = cleanDaily(remote);
+                if ((a.grade || 0) !== (b.grade || 0)) return true;
+                const ak = Object.keys(a.history).sort();
+                const bk = Object.keys(b.history).sort();
+                if (ak.length !== bk.length) return true;
+                for (let i = 0; i < ak.length; i++) {
+                    if (ak[i] !== bk[i]) return true;
+                    const x = a.history[ak[i]];
+                    const y = b.history[bk[i]];
+                    if ((Number(x.at) || 0) !== (Number(y.at) || 0)) return true;
+                    if (!!x.eloAwarded !== !!y.eloAwarded) return true;
+                    if ((Number(x.pendingElo) || 0) !== (Number(y.pendingElo) || 0)) return true;
+                }
+                return false;
+            }
+            function quizArray(value) {
+                if (!value) return [];
+                if (Array.isArray(value)) {
+                    return value.filter(function (item) { return item && typeof item === 'object'; });
+                }
+                if (typeof value === 'object') {
+                    return Object.keys(value)
+                        .sort(function (x, y) { return Number(x) - Number(y); })
+                        .map(function (key) { return value[key]; })
+                        .filter(function (item) { return item && typeof item === 'object'; });
+                }
+                return [];
+            }
+            function quizKey(item) {
+                return [Number(item.date) || 0, Number(item.grade) || 0, Number(item.score) || 0, Number(item.total) || 0].join('|');
+            }
+            function mergeQuiz(local, remote) {
+                const out = [];
+                const seen = {};
+                quizArray(local).concat(quizArray(remote)).forEach(function (item) {
+                    const key = quizKey(item);
+                    if (seen[key]) return;
+                    seen[key] = true;
+                    out.push(item);
+                });
+                out.sort(function (x, y) { return (Number(x.date) || 0) - (Number(y.date) || 0); });
+                while (out.length > 200) out.shift();
+                return out;
+            }
+            function quizNeedsPush(local, remote) {
+                const remoteKeys = {};
+                quizArray(remote).forEach(function (item) { remoteKeys[quizKey(item)] = true; });
+                return quizArray(local).some(function (item) { return !remoteKeys[quizKey(item)]; });
+            }
+            function pushDaily() {
+                if (!syncUid || !dailyRef || applyingRemote) return;
+                const state = cleanDaily(loadDailyState());
+                dailyRef.update({
+                    history: state.history,
+                    grade: state.grade || null,
+                    updatedAt: Date.now()
+                }).catch(function (err) {
+                    console.warn('Синхронизация серии:', err && err.message);
+                });
+            }
+            function pushQuiz() {
+                if (!syncUid || !quizRef || applyingRemote) return;
+                quizRef.set(loadQuizProgress()).catch(function (err) {
+                    console.warn('Синхронизация квизов:', err && err.message);
+                });
+            }
+            function pushSoon(kind) {
+                if (!syncUid || applyingRemote) return;
+                if (kind === 'quiz') {
+                    clearTimeout(quizTimer);
+                    quizTimer = setTimeout(pushQuiz, 900);
+                } else {
+                    clearTimeout(dailyTimer);
+                    dailyTimer = setTimeout(pushDaily, 900);
+                }
+            }
+            function resolveReady() {
+                const waiters = readyWaiters;
+                readyWaiters = [];
+                waiters.forEach(function (fn) { try { fn(); } catch (e) {} });
+            }
+            function waitReady() {
+                return new Promise(function (resolve) {
+                    let done = false;
+                    const finish = function () {
+                        if (done) return;
+                        done = true;
+                        resolve();
+                    };
+                    readyWaiters.push(finish);
+                    setTimeout(finish, 4000);
+                });
+            }
+            function applyDaily(remote) {
+                const local = loadDailyState();
+                const merged = mergeDaily(local, remote || {});
+                applyingRemote = true;
+                try { localStorage.setItem(DAILY_STATE_KEY, JSON.stringify(merged)); } catch (e) {}
+                applyingRemote = false;
+                if (dailyNeedsPush(merged, remote || {})) pushDaily();
+                if (typeof window.renderDailyChallenge === 'function') window.renderDailyChallenge();
+                if (window.fizaiAchievements && typeof window.fizaiAchievements.check === 'function') {
+                    window.fizaiAchievements.check(false);
+                }
+            }
+            function applyQuiz(remote) {
+                const local = loadQuizProgress();
+                const merged = mergeQuiz(local, remote || []);
+                applyingRemote = true;
+                try { localStorage.setItem(QUIZ_PROGRESS_KEY, JSON.stringify(merged)); } catch (e) {}
+                applyingRemote = false;
+                if (quizNeedsPush(merged, remote || [])) pushQuiz();
+                if (typeof window.renderQuizStats === 'function') window.renderQuizStats();
+            }
+            function detach() {
+                if (dailyRef) { try { dailyRef.off(); } catch (e) {} }
+                if (quizRef) { try { quizRef.off(); } catch (e) {} }
+                dailyRef = null;
+                quizRef = null;
+                clearTimeout(dailyTimer);
+                clearTimeout(quizTimer);
+                dailyTimer = null;
+                quizTimer = null;
+                syncUid = null;
+                resolveReady();
+            }
+            function setUser(nextUid) {
+                nextUid = nextUid || null;
+                if (!hasFirebase()) return Promise.resolve();
+                if (nextUid === syncUid) return Promise.resolve();
+                detach();
+                if (!nextUid) {
+                    if (typeof window.renderDailyChallenge === 'function') window.renderDailyChallenge();
+                    return Promise.resolve();
+                }
+                let ownerUid = null;
+                try { ownerUid = localStorage.getItem(PROGRESS_OWNER_KEY); } catch (e) {}
+                if (ownerUid && ownerUid !== nextUid) resetLocalProgressForAccount();
+                try { localStorage.setItem(PROGRESS_OWNER_KEY, nextUid); } catch (e) {}
+                let database;
+                try { database = firebase.database(); } catch (e) { return Promise.resolve(); }
+                syncUid = nextUid;
+                dailyRef = database.ref('users/' + nextUid + '/daily');
+                quizRef = database.ref('users/' + nextUid + '/quizProgress');
+                const ready = waitReady();
+                dailyRef.on('value', function (snap) {
+                    try { applyDaily(snap.val()); } catch (e) { console.warn('Серия: ошибка синхронизации', e && e.message); }
+                    resolveReady();
+                }, function (err) {
+                    console.warn('Серия: нет доступа к аккаунту', err && err.message);
+                    resolveReady();
+                });
+                quizRef.on('value', function (snap) {
+                    try { applyQuiz(snap.val()); } catch (e) { console.warn('Квизы: ошибка синхронизации', e && e.message); }
+                    resolveReady();
+                }, function (err) {
+                    console.warn('Квизы: нет доступа к аккаунту', err && err.message);
+                    resolveReady();
+                });
+                return ready;
+            }
+            window.fizaiDailySync = {
+                setUser: setUser,
+                pushSoon: pushSoon,
+                pushDaily: pushDaily,
+                pushQuiz: pushQuiz
+            };
+        })();
+
+        setInterval(function () {
+            if (dailyRenderedDate && dailyRenderedDate !== dailyDateKey()) {
+                renderDailyChallenge();
+            }
+        }, 60000);
+
+        // ===== ДОСТИЖЕНИЯ =====
+        let achievementsExpanded = false;
+        const ACHIEVEMENTS = [
+            { id: 'first_quiz', icon: 'fa-play', titleRu: 'Первый шаг', titleEn: 'First step', descRu: 'Пройди свой первый квиз.', descEn: 'Complete your first quiz.', target: 1, progress: function (c) { return c.attempts; } },
+            { id: 'quizzes_10', icon: 'fa-layer-group', titleRu: 'Десятка', titleEn: 'Perfect ten', descRu: 'Пройди 10 квизов.', descEn: 'Complete 10 quizzes.', target: 10, progress: function (c) { return c.attempts; } },
+            { id: 'quizzes_50', icon: 'fa-medal', titleRu: 'Марафонец', titleEn: 'Marathoner', descRu: 'Пройди 50 квизов.', descEn: 'Complete 50 quizzes.', target: 50, progress: function (c) { return c.attempts; } },
+            { id: 'perfect', icon: 'fa-bullseye', titleRu: 'Идеально', titleEn: 'Flawless', descRu: 'Ответь на 10 из 10 в квизе.', descEn: 'Score 10/10 in a quiz.', target: 1, progress: function (c) { return c.perfect; } },
+            { id: 'correct_100', icon: 'fa-circle-check', titleRu: 'Сотня ответов', titleEn: 'Century', descRu: 'Дай 100 правильных ответов.', descEn: 'Give 100 correct answers.', target: 100, progress: function (c) { return c.correct; } },
+            { id: 'all_grades', icon: 'fa-school', titleRu: 'Вся школа', titleEn: 'Whole school', descRu: 'Пройди квиз в каждом классе 7–11.', descEn: 'Take a quiz in every grade 7–11.', target: 5, progress: function (c) { return c.gradesCount; } },
+            { id: 'daily_first', icon: 'fa-calendar-check', titleRu: 'Первый день', titleEn: 'Day one', descRu: 'Ответь на задачу дня.', descEn: 'Answer a daily challenge.', target: 1, progress: function (c) { return c.dailyTotal; } },
+            { id: 'daily_3', icon: 'fa-fire', titleRu: 'Три дня подряд', titleEn: 'Three in a row', descRu: 'Держи серию 3 дня.', descEn: 'Keep a 3-day streak.', target: 3, progress: function (c) { return c.bestStreak; } },
+            { id: 'daily_7', icon: 'fa-fire-flame-curved', titleRu: 'Неделя силы', titleEn: 'Week of power', descRu: 'Держи серию 7 дней.', descEn: 'Keep a 7-day streak.', target: 7, progress: function (c) { return c.bestStreak; } },
+            { id: 'daily_30', icon: 'fa-crown', titleRu: 'Месяц дисциплины', titleEn: 'Month of discipline', descRu: 'Держи серию 30 дней.', descEn: 'Keep a 30-day streak.', target: 30, progress: function (c) { return c.bestStreak; } },
+            { id: 'elo_100', icon: 'fa-bolt', titleRu: 'Сотня ELO', titleEn: '100 ELO', descRu: 'Набери 100 ELO.', descEn: 'Reach 100 ELO.', target: 100, progress: function (c) { return c.elo; } },
+            { id: 'elo_500', icon: 'fa-trophy', titleRu: 'Мастер', titleEn: 'Master', descRu: 'Набери 500 ELO.', descEn: 'Reach 500 ELO.', target: 500, progress: function (c) { return c.elo; } }
+        ];
+        function loadUnlockedAchievements() {
+            try {
+                const raw = localStorage.getItem(ACHIEVEMENTS_UNLOCKED_KEY);
+                const arr = raw ? JSON.parse(raw) : [];
+                return Array.isArray(arr) ? arr.filter(function (id) {
+                    return ACHIEVEMENTS.some(function (a) { return a.id === id; });
+                }) : [];
+            } catch (e) { return []; }
+        }
+        function saveUnlockedAchievements(ids) {
+            try { localStorage.setItem(ACHIEVEMENTS_UNLOCKED_KEY, JSON.stringify(ids)); } catch (e) {}
+        }
+        function loadSeenAchievements() {
+            try {
+                const raw = localStorage.getItem(ACHIEVEMENTS_SEEN_KEY);
+                const arr = raw ? JSON.parse(raw) : [];
+                return Array.isArray(arr) ? arr : [];
+            } catch (e) { return []; }
+        }
+        function saveSeenAchievements(ids) {
+            try { localStorage.setItem(ACHIEVEMENTS_SEEN_KEY, JSON.stringify(ids)); } catch (e) {}
+        }
+        function achievementContext() {
+            const progress = (typeof loadQuizProgress === 'function') ? loadQuizProgress() : [];
+            let attempts = 0;
+            let correct = 0;
+            let perfect = 0;
+            let best = 0;
+            const grades = {};
+            progress.forEach(function (p) {
+                const total = Number(p.total) || 0;
+                const score = Number(p.score) || 0;
+                if (!total) return;
+                attempts++;
+                correct += score;
+                const pct = Math.round(score / total * 100);
+                if (pct > best) best = pct;
+                if (score >= total) perfect++;
+                const g = Number(p.grade);
+                if (QUIZ_GRADES.indexOf(g) !== -1) grades[g] = true;
+            });
+            const daily = dailyTotals(loadDailyState());
+            const me = (window.fizaiElo && typeof window.fizaiElo.getMe === 'function') ? window.fizaiElo.getMe() : null;
+            return {
+                attempts: attempts,
+                correct: correct + daily.correct,
+                perfect: perfect,
+                best: best,
+                gradesCount: Object.keys(grades).length,
+                dailyTotal: daily.total,
+                bestStreak: daily.bestStreak,
+                streak: daily.streak,
+                elo: me ? Number(me.elo) || 0 : 0
+            };
+        }
+        function syncAchievements() {
+            const ctx = achievementContext();
+            const unlocked = loadUnlockedAchievements();
+            let changed = false;
+            ACHIEVEMENTS.forEach(function (a) {
+                if (unlocked.indexOf(a.id) !== -1) return;
+                if ((Number(a.progress(ctx)) || 0) >= a.target) {
+                    unlocked.push(a.id);
+                    changed = true;
+                }
+            });
+            if (changed) saveUnlockedAchievements(unlocked);
+            return { ctx: ctx, unlocked: unlocked, changed: changed };
+        }
+        function achievementProgress(a, ctx) {
+            const value = Math.max(0, Math.min(a.target, Number(a.progress(ctx)) || 0));
+            return { value: value, target: a.target, pct: a.target ? Math.round(value / a.target * 100) : 100 };
+        }
+        function achievementsHTML(limit, collapsible) {
+            const synced = syncAchievements();
+            const ctx = synced.ctx;
+            const unlocked = synced.unlocked;
+            const items = ACHIEVEMENTS.map(function (a) {
+                const p = achievementProgress(a, ctx);
+                return { a: a, p: p, unlocked: unlocked.indexOf(a.id) !== -1 };
+            }).sort(function (x, y) {
+                if (x.unlocked !== y.unlocked) return x.unlocked ? -1 : 1;
+                if (x.p.pct !== y.p.pct) return y.p.pct - x.p.pct;
+                return ACHIEVEMENTS.indexOf(x.a) - ACHIEVEMENTS.indexOf(y.a);
+            });
+            const visible = limit ? items.slice(0, limit) : items;
+            const unlockedCount = unlocked.length;
+            const total = ACHIEVEMENTS.length;
+            const pct = total ? Math.round(unlockedCount / total * 100) : 0;
+            const cards = visible.map(function (item) {
+                const a = item.a;
+                const p = item.p;
+                const title = pick(a.titleRu, a.titleEn);
+                const desc = pick(a.descRu, a.descEn);
+                return `<div class="rounded-xl border p-3 flex items-start gap-3 ${item.unlocked ? 'bg-amber-500/10 border-amber-500/40' : 'bg-dark-900/60 border-dark-600'}" title="${desc}">
+                    <div class="w-10 h-10 rounded-lg ${item.unlocked ? 'bg-amber-500/20 text-amber-300' : 'bg-dark-700 text-gray-500'} flex items-center justify-center text-lg shrink-0">
+                        <i class="fa-solid ${a.icon}"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-start justify-between gap-2">
+                            <p class="text-sm font-semibold ${item.unlocked ? 'text-white' : 'text-gray-300'} leading-snug">${title}</p>
+                            ${item.unlocked
+                                ? '<i class="fa-solid fa-circle-check text-emerald-400 text-xs mt-0.5 shrink-0"></i>'
+                                : `<span class="text-[10px] text-gray-500 shrink-0">${p.value}/${p.target}</span>`}
+                        </div>
+                        <p class="text-[11px] text-gray-500 leading-snug mt-0.5">${desc}</p>
+                        ${item.unlocked ? '' : `<div class="w-full bg-dark-800 rounded-full h-1.5 mt-2 overflow-hidden"><div class="h-1.5 rounded-full bg-gradient-to-r from-primary to-accent" style="width:${p.pct}%"></div></div>`}
+                    </div>
+                </div>`;
+            }).join('');
+            return `<div class="bg-dark-800 border border-dark-600 rounded-2xl p-4 md:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-lg"><i class="fa-solid fa-medal"></i></div>
+                        <div>
+                            <h4 class="font-semibold text-gray-200">${pick('Достижения', 'Achievements')}</h4>
+                            <p class="text-xs text-gray-500">${pick('Открывай бейджи за квизы, серии и ELO', 'Unlock badges for quizzes, streaks and ELO')}</p>
+                            ${!dailyIsSignedIn() ? `<p class="text-[11px] text-amber-300/80 mt-1">${pick('Войдите, чтобы получать ELO и открывать ELO-достижения', 'Sign in to earn ELO and unlock ELO achievements')}</p>` : ''}
+                        </div>
+                    </div>
+                    <span class="text-xs font-semibold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-full">${unlockedCount} ${pick('из', 'of')} ${total}</span>
+                </div>
+                <div class="w-full bg-dark-900 rounded-full h-2 mb-4 overflow-hidden"><div class="h-2 rounded-full bg-gradient-to-r from-amber-500 to-primary transition-all" style="width:${pct}%"></div></div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${cards}</div>
+                ${collapsible ? `<button onclick="toggleAchievementsExpanded()" class="mt-4 w-full py-2.5 rounded-xl bg-dark-700 hover:bg-dark-600 text-gray-200 text-sm font-medium border border-dark-600 transition-all">${limit ? pick('Все достижения', 'All achievements') + ' <i class="fa-solid fa-arrow-right ml-1 text-xs"></i>' : pick('Свернуть', 'Collapse') + ' <i class="fa-solid fa-arrow-up ml-1 text-xs"></i>'}</button>` : ''}
+            </div>`;
+        }
+        function renderAchievements() {
+            const dash = document.getElementById('achievements-dashboard');
+            const rating = document.getElementById('achievements-rating');
+            if (dash) dash.innerHTML = achievementsHTML(achievementsExpanded ? 0 : 6, true);
+            if (rating) rating.innerHTML = achievementsHTML(0, false);
+            if (typeof window.renderProfileAchievements === 'function') window.renderProfileAchievements();
+        }
+        window.toggleAchievementsExpanded = function () {
+            achievementsExpanded = !achievementsExpanded;
+            renderAchievements();
+        };
+        window.renderAchievements = renderAchievements;
+        window.fizaiAchievements = {
+            check: function (notify) {
+                const synced = syncAchievements();
+                if (!synced.changed) {
+                    renderAchievements();
+                    return [];
+                }
+                const seen = loadSeenAchievements();
+                const newIds = synced.unlocked.filter(function (id) { return seen.indexOf(id) === -1; });
+                if (notify && newIds.length) {
+                    const titles = newIds.map(function (id) {
+                        const a = ACHIEVEMENTS.find(function (x) { return x.id === id; });
+                        return a ? pick(a.titleRu, a.titleEn) : id;
+                    });
+                    if (typeof window.fizaiToast === 'function') {
+                        window.fizaiToast(pick('Новое достижение: ', 'New achievement: ') + titles.join(', '), 'success');
+                    }
+                }
+                if (newIds.length) saveSeenAchievements(seen.concat(newIds));
+                renderAchievements();
+                return newIds;
+            },
+            render: renderAchievements,
+            summary: function () {
+                const synced = syncAchievements();
+                return { unlocked: synced.unlocked.length, total: ACHIEVEMENTS.length };
+            }
+        };
+        window.renderProfileAchievements = function () {
+            const el = document.getElementById('profile-achievements-count');
+            if (!el) return;
+            const summary = window.fizaiAchievements.summary();
+            el.textContent = summary.unlocked + ' ' + pick('из', 'of') + ' ' + summary.total;
+        };
+
         let statsResetTimer = null;
         window.resetQuizStats = function () {
             const btn = document.getElementById('stats-reset-btn');
@@ -2826,21 +4146,88 @@
             if (!key) return null;
             return FIZAI_AVATARS.find(function (a) { return a.id === key; }) || null;
         }
-        window.fizaiAvatarPreset = fizaiAvatarPreset;
-        window.fizaiPaintAvatar = function (el, avatarId, name) {
+        const FIZAI_AVATAR_MAX_LEN = 512;
+        const FIZAI_AVATAR_FN_RE = /^\/\.netlify\/functions\/avatar\?uid=[A-Za-z0-9_-]{1,128}&v=[A-Za-z0-9]+$/;
+        const FIZAI_AVATAR_HTTP_RE = /^https?:\/\/[^\s"'<>\\]+$/i;
+        function fizaiAvatarIsImageValue(value) {
+            const s = String(value || '');
+            if (!s || s.length > FIZAI_AVATAR_MAX_LEN) return false;
+            return FIZAI_AVATAR_FN_RE.test(s) || FIZAI_AVATAR_HTTP_RE.test(s);
+        }
+        function fizaiAvatarNormalize(value) {
+            const s = String(value == null ? '' : value).trim();
+            if (!s || s.length > FIZAI_AVATAR_MAX_LEN) return '';
+            if (fizaiAvatarPreset(s)) return s;
+            return fizaiAvatarIsImageValue(s) ? s : '';
+        }
+        function fizaiAvatarSpec(value) {
+            const safe = fizaiAvatarNormalize(value);
+            if (!safe) return null;
+            const preset = fizaiAvatarPreset(safe);
+            if (preset) return { type: 'preset', id: preset.id, emoji: preset.emoji, bg: preset.bg };
+            return { type: 'image', url: safe };
+        }
+        function fizaiAvatarCssUrl(url) {
+            return 'url("' + String(url || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\r\n]/g, '') + '")';
+        }
+        function fizaiAvatarHtml(value, name, sizeClasses, textClasses) {
+            const base = (sizeClasses || 'w-9 h-9 rounded-full') + ' flex items-center justify-center shrink-0';
+            const textCls = textClasses || 'text-lg';
+            const initial = String(name == null ? '' : name).trim().charAt(0).toUpperCase() || 'И';
+            const safeInitial = escapeHtml(initial);
+            const spec = fizaiAvatarSpec(value);
+            if (spec && spec.type === 'preset') {
+                return `<div class="${base} ${textCls}" style="background:${spec.bg}">${spec.emoji}</div>`;
+            }
+            if (spec && spec.type === 'image') {
+                return `<div class="${base} ${textCls} relative overflow-hidden bg-dark-700 text-primary-light font-bold" data-avatar-initial="${safeInitial}"><img src="${escapeHtml(spec.url)}" alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.textContent=this.parentElement.getAttribute('data-avatar-initial');"></div>`;
+            }
+            return `<div class="${base} ${textCls} bg-primary/20 text-primary-light font-bold">${safeInitial}</div>`;
+        }
+        function fizaiPaintAvatar(el, avatarValue, name) {
             if (!el) return;
+            const token = (el._fizaiAvatarToken || 0) + 1;
+            el._fizaiAvatarToken = token;
+            el.style.background = '';
             el.style.backgroundImage = '';
             el.style.backgroundSize = '';
             el.style.backgroundPosition = '';
-            el.style.background = '';
-            const av = fizaiAvatarPreset(avatarId);
-            if (av) {
-                el.textContent = av.emoji;
-                el.style.background = av.bg;
-            } else {
-                el.textContent = String(name || 'И').trim().charAt(0).toUpperCase() || 'И';
+            el.style.backgroundRepeat = '';
+            el.style.backgroundColor = '';
+            el.textContent = '';
+            const initial = String(name == null ? '' : name).trim().charAt(0).toUpperCase() || 'И';
+            const spec = fizaiAvatarSpec(avatarValue);
+            if (spec && spec.type === 'preset') {
+                el.textContent = spec.emoji;
+                el.style.background = spec.bg;
+                return;
             }
-        };
+            if (spec && spec.type === 'image') {
+                el.style.backgroundColor = '#1e293b';
+                el.style.backgroundImage = fizaiAvatarCssUrl(spec.url);
+                el.style.backgroundSize = 'cover';
+                el.style.backgroundPosition = 'center';
+                el.style.backgroundRepeat = 'no-repeat';
+                const probe = new Image();
+                probe.onerror = function () {
+                    if (el._fizaiAvatarToken !== token) return;
+                    el.style.backgroundImage = '';
+                    el.style.backgroundSize = '';
+                    el.style.backgroundPosition = '';
+                    el.style.backgroundRepeat = '';
+                    el.style.backgroundColor = '';
+                    el.textContent = initial;
+                };
+                probe.src = spec.url;
+                return;
+            }
+            el.textContent = initial;
+        }
+        window.fizaiAvatarPreset = fizaiAvatarPreset;
+        window.fizaiAvatarNormalize = fizaiAvatarNormalize;
+        window.fizaiAvatarIsImageValue = fizaiAvatarIsImageValue;
+        window.fizaiAvatarHtml = fizaiAvatarHtml;
+        window.fizaiPaintAvatar = fizaiPaintAvatar;
 
         // ===== ELO: рейтинг игроков, профили и админ-панель =====
         const ELO_LEVELS = [
@@ -2879,12 +4266,14 @@
             const myUid = (window.fizaiElo && window.fizaiElo.getUid) ? window.fizaiElo.getUid() : '';
             const clickable = !!(me && myUid);
             const myPriv = me && me.privilege && me.privilege.title ? String(me.privilege.title) : '';
+            const myAvatar = me && me.avatar ? me.avatar : '';
+            const myAvatarBox = myAvatar
+                ? fizaiAvatarHtml(myAvatar, me && me.name, 'w-14 h-14 rounded-2xl', 'text-2xl')
+                : '<div class="w-14 h-14 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-2xl shrink-0"><i class="fa-solid fa-bolt"></i></div>';
             el.innerHTML = `
                 <div ${clickable ? `onclick="openPlayerProfile('${String(myUid).replace(/[^A-Za-z0-9_-]/g, '')}')" role="button" tabindex="0" title="${pick('Открыть профиль', 'Open profile')}"` : ''} class="bg-gradient-to-r from-amber-500/15 via-dark-800 to-primary/10 border border-amber-500/30 rounded-2xl p-5 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5 ${clickable ? 'cursor-pointer hover:border-amber-400/60 transition-all' : ''}">
                     <div class="flex items-center gap-4">
-                        <div class="w-14 h-14 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-2xl shrink-0">
-                            <i class="fa-solid fa-bolt"></i>
-                        </div>
+                        ${myAvatarBox}
                         <div>
                             <p class="text-[10px] text-gray-400 uppercase tracking-wider">${pick('Ваш ELO', 'Your ELO')}</p>
                             <p class="text-3xl font-extrabold text-white">${me ? me.elo : 0}${rank ? `<span class="text-base font-semibold text-amber-400 ml-2">#${rank}</span>` : ''}${myPriv ? ` <span class="inline-flex items-center text-[11px] font-semibold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-md align-middle">${escapeHtml(myPriv)}</span>` : ''}</p>
@@ -2940,10 +4329,6 @@
                 else if (rank === 3) medal = '<span class="text-lg">🥉</span>';
                 const initial = String(p.name || 'И').trim().charAt(0).toUpperCase() || 'И';
                 const safeUid = String(p.uid || '').replace(/[^A-Za-z0-9_-]/g, '');
-                const av = fizaiAvatarPreset(p.avatar);
-                const avStyle = av && av.url ? `style=\"background-image:url('${String(av.url).replace(/'/g, '%27')}');background-size:cover;background-position:center\"` : (av ? `style=\"background:${av.bg}\"` : '');
-                const avContent = av && av.url ? '' : (av ? av.emoji : escapeHtml(initial));
-                const avClass = av ? 'text-lg' : 'text-sm font-bold';
                 const privTitle = p.privilege && p.privilege.title ? String(p.privilege.title) : '';
                 const privBadge = privTitle
                     ? ` <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 rounded-md align-middle">${escapeHtml(privTitle)}</span>`
@@ -2951,7 +4336,7 @@
                 return `
                     <button type="button" onclick="openPlayerProfile('${safeUid}')" title="${pick('Открыть профиль', 'Open profile')}" class="w-full text-left flex items-center gap-3 px-3 py-3 rounded-xl border ${me ? 'border-primary/50 bg-primary/10 hover:border-primary/70' : 'border-dark-600 bg-dark-900/60 hover:border-primary/40'} hover:bg-dark-800 transition-all">
                         <div class="w-8 flex items-center justify-center shrink-0">${medal}</div>
-                        <div class="w-9 h-9 rounded-full bg-primary/20 text-primary-light flex items-center justify-center ${avClass} shrink-0" ${avStyle}>${avContent}</div>
+                        ${fizaiAvatarHtml(p.avatar, p.name, 'w-9 h-9 rounded-full', 'text-lg')}
                         <div class="flex-1 min-w-0">
                             <p class="text-sm font-medium text-gray-100 truncate">${escapeHtml(p.name)}${me ? ' <span class="text-[10px] text-primary-light">(' + pick('вы', 'you') + ')</span>' : ''}${privBadge}</p>
                             <p class="text-[11px] text-gray-500">${p.quizzes} ${pick(pluralQuizzes(p.quizzes), p.quizzes === 1 ? 'quiz' : 'quizzes')} · ${pick('лучший', 'best')} ${p.best}%</p>
@@ -3040,6 +4425,8 @@
             const done = function (err) {
                 if (msg) msg.textContent = err ? ('Ошибка: ' + err) : '';
                 window.adminRenderEloList();
+                if (typeof window.adminRenderReviews === 'function') window.adminRenderReviews();
+                if (typeof window.adminRenderSummary === 'function') window.adminRenderSummary();
             };
             if (window.fizaiElo && typeof window.fizaiElo.refresh === 'function') {
                 window.fizaiElo.refresh().then(function () { done(); }).catch(function (e) { done((e && e.message) || String(e)); });
@@ -3052,19 +4439,23 @@
             const el = document.getElementById('admin-elo-list');
             if (!el) return;
             const searchEl = document.getElementById('admin-elo-search');
+            const filterEl = document.getElementById('admin-elo-filter');
             const q = (searchEl ? searchEl.value : '').trim().toLowerCase();
+            const filter = filterEl ? filterEl.value : 'all';
             const players = (window.fizaiElo && window.fizaiElo.getPlayers) ? window.fizaiElo.getPlayers() : [];
             const summaryEl = document.getElementById('admin-elo-summary');
             if (summaryEl) {
                 const totalElo = players.reduce(function (s, p) { return s + (Number(p.elo) || 0); }, 0);
                 const avgElo = players.length ? Math.round(totalElo / players.length) : 0;
                 const totalQuizzes = players.reduce(function (s, p) { return s + (Number(p.quizzes) || 0); }, 0);
+                const customAvatars = players.filter(function (p) { return fizaiAvatarIsImageValue(p.avatar); }).length;
                 const top = players.length ? players[0] : null;
                 const cards = [
                     { label: 'Игроков', value: players.length, icon: 'fa-users', color: 'text-primary-light' },
                     { label: 'Средний ELO', value: avgElo, icon: 'fa-bolt', color: 'text-amber-400' },
                     { label: 'Квизов', value: totalQuizzes, icon: 'fa-circle-check', color: 'text-emerald-400' },
-                    { label: 'Лидер', value: top ? top.name : '—', icon: 'fa-crown', color: 'text-amber-300', small: true }
+                    { label: 'Лидер', value: top ? top.name : '—', icon: 'fa-crown', color: 'text-amber-300', small: true },
+                    { label: 'Свои аватарки', value: customAvatars, icon: 'fa-image', color: 'text-sky-400' }
                 ];
                 summaryEl.innerHTML = cards.map(function (c) {
                     return `<div class="bg-dark-900/60 border border-dark-600 rounded-xl px-3 py-2.5">
@@ -3074,27 +4465,30 @@
                 }).join('');
             }
             const list = players.filter(function (p) {
+                const hasPriv = !!(p.privilege && p.privilege.title);
+                const hasCustom = fizaiAvatarIsImageValue(p.avatar);
+                if (filter === 'privilege' && !hasPriv) return false;
+                if (filter === 'no-privilege' && hasPriv) return false;
+                if (filter === 'custom-avatar' && !hasCustom) return false;
                 if (!q) return true;
                 return String(p.name || '').toLowerCase().indexOf(q) !== -1 || String(p.uid || '').toLowerCase().indexOf(q) !== -1;
             });
             if (!list.length) {
-                el.innerHTML = '<p class="text-gray-500">' + (players.length ? 'Игроки не найдены.' : 'Пока нет игроков с ELO.') + '</p>';
+                el.innerHTML = '<p class="text-gray-500">' + (players.length ? 'Игроки не найдены. Измените поиск или фильтр.' : 'Пока нет игроков с ELO.') + '</p>';
                 return;
             }
             el.innerHTML = list.map(function (p) {
                 const uid = String(p.uid || '').replace(/[^A-Za-z0-9_-]/g, '');
                 const privTitle = p.privilege && p.privilege.title ? String(p.privilege.title) : '';
                 const privDesc = p.privilege && p.privilege.desc ? String(p.privilege.desc) : '';
-                const av = fizaiAvatarPreset(p.avatar);
-                const initial = String(p.name || 'И').trim().charAt(0).toUpperCase() || 'И';
-                const avStyle = av && av.url ? `style=\"background-image:url('${String(av.url).replace(/'/g, '%27')}');background-size:cover;background-position:center\"` : (av ? `style=\"background:${av.bg}\"` : '');
-                const avContent = av && av.url ? '' : (av ? av.emoji : escapeHtml(initial));
-                const avClass = av ? 'text-lg' : 'text-sm font-bold';
+                const avatarKind = fizaiAvatarIsImageValue(p.avatar)
+                    ? (String(p.avatar).indexOf('/.netlify/') === 0 ? 'загруженное фото' : 'ссылка')
+                    : (p.avatar ? 'готовая' : 'стандартная');
                 return `
                     <div class="bg-dark-900/60 border border-dark-600 rounded-xl p-3 space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <div class="flex items-center gap-2.5 min-w-0">
-                                <div class="w-9 h-9 rounded-full bg-primary/20 text-primary-light flex items-center justify-center ${avClass} shrink-0" ${avStyle}>${avContent}</div>
+                                ${fizaiAvatarHtml(p.avatar, p.name, 'w-9 h-9 rounded-full', 'text-lg')}
                                 <div class="min-w-0">
                                     <p class="text-gray-200 truncate">${escapeHtml(p.name)} <span class="text-[10px] text-gray-500">ID ${escapeHtml(uid.slice(0, 8))}</span>${privTitle ? ` <span class="text-[10px] font-semibold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 rounded-md">${escapeHtml(privTitle)}</span>` : ''}</p>
                                     <p class="text-[11px] text-gray-500">ELO: <span class="text-amber-400 font-semibold">${p.elo}</span> · квизов: ${p.quizzes} · лучший: ${p.best}%</p>
@@ -3106,6 +4500,10 @@
                                 <button onclick="adminAdjustElo('${uid}', 50)" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs transition-all">+50</button>
                                 <button onclick="adminAdjustElo('${uid}', -15)" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-300 text-xs transition-all">-15</button>
                             </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[11px] text-gray-500">Аватарка: ${escapeHtml(avatarKind)}</span>
+                            ${p.avatar ? `<button type="button" onclick="adminResetAvatar('${uid}')" class="px-2.5 py-1.5 rounded-lg bg-dark-800 hover:bg-red-500/15 text-[11px] text-gray-400 hover:text-red-300 border border-dark-600 hover:border-red-500/30 transition-all"><i class="fa-solid fa-user-slash mr-1"></i>Сбросить аватарку</button>` : ''}
                         </div>
                         <div class="flex gap-2">
                             <input id="admin-elo-amt-${uid}" type="number" placeholder="Своё значение (+/-)" class="flex-1 bg-dark-800 border border-dark-600 rounded-lg px-3 py-2 text-xs text-gray-100 focus:outline-none focus:border-amber-400">
@@ -3136,9 +4534,57 @@
                                 <input id="admin-priv-desc-${uid}" type="text" maxlength="160" placeholder="Описание привилегии (необязательно)" value="${escapeHtml(privDesc)}" class="flex-1 bg-dark-800 border border-dark-600 rounded-lg px-3 py-2 text-xs text-gray-100 focus:outline-none focus:border-amber-400">
                                 <button onclick="adminClearPrivilege('${uid}')" class="px-3 py-2 rounded-lg bg-dark-700 hover:bg-red-500/20 text-gray-300 hover:text-red-300 border border-dark-600 hover:border-red-500/30 text-xs transition-all shrink-0">Убрать</button>
                             </div>
+                            <div class="flex flex-wrap gap-1.5 pt-0.5">
+                                <button type="button" onclick="adminQuickPrivilege('${uid}','VIP','Особый статус')" class="px-2 py-1 rounded-md bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-[11px] border border-amber-500/20 transition-all">VIP</button>
+                                <button type="button" onclick="adminQuickPrivilege('${uid}','PRO','Профи-игрок')" class="px-2 py-1 rounded-md bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 text-[11px] border border-sky-500/20 transition-all">PRO</button>
+                                <button type="button" onclick="adminQuickPrivilege('${uid}','Легенда','Топ рейтинга')" class="px-2 py-1 rounded-md bg-primary/15 hover:bg-primary/25 text-primary-light text-[11px] border border-primary/30 transition-all">Легенда</button>
+                                <button type="button" onclick="adminQuickPrivilege('${uid}','Помощник','Помощник сообщества')" class="px-2 py-1 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-[11px] border border-emerald-500/20 transition-all">Помощник</button>
+                            </div>
                         </div>
                     </div>`;
             }).join('');
+            if (typeof window.adminRenderSummary === 'function') window.adminRenderSummary();
+        };
+
+        window.adminResetAvatar = function (uid) {
+            const msg = document.getElementById('admin-elo-msg');
+            if (!window.fizaiElo || typeof window.fizaiElo.clearAvatar !== 'function') {
+                if (msg) msg.textContent = 'ELO-модуль не загрузился.';
+                return;
+            }
+            const key = String(uid || '');
+            const now = Date.now();
+            window.adminAvatarResetPending = window.adminAvatarResetPending || {};
+            if (!window.adminAvatarResetPending[key] || now - window.adminAvatarResetPending[key] > 4000) {
+                window.adminAvatarResetPending[key] = now;
+                if (msg) msg.textContent = 'Нажмите «Сбросить аватарку» ещё раз в течение 4 секунд, чтобы вернуть стандартную аватарку игроку.';
+                return;
+            }
+            delete window.adminAvatarResetPending[key];
+            if (msg) msg.textContent = 'Сбрасываем аватарку...';
+            window.fizaiElo.clearAvatar(key).then(function () {
+                if (msg) msg.textContent = 'Аватарка игрока сброшена на стандартную.';
+                window.adminLogAction('Сброшена аватарка игрока ' + key.slice(0, 8));
+                window.adminRenderEloList();
+            }).catch(function (e) {
+                if (msg) msg.textContent = 'Ошибка: ' + ((e && e.message) ? e.message : e);
+            });
+        };
+
+        window.adminQuickPrivilege = function (uid, title, desc) {
+            const msg = document.getElementById('admin-elo-msg');
+            if (!window.fizaiElo || typeof window.fizaiElo.setPrivilege !== 'function') {
+                if (msg) msg.textContent = 'ELO-модуль не загрузился.';
+                return;
+            }
+            if (msg) msg.textContent = 'Выдаём привилегию «' + title + '»...';
+            window.fizaiElo.setPrivilege(uid, title, desc).then(function (p) {
+                if (msg) msg.textContent = 'Привилегия «' + p.title + '» выдана.';
+                window.adminLogAction('Выдана привилегия «' + title + '» игроку ' + String(uid).slice(0, 8));
+                window.adminRenderEloList();
+            }).catch(function (e) {
+                if (msg) msg.textContent = 'Ошибка: ' + ((e && e.message) ? e.message : e);
+            });
         };
 
         window.adminAdjustElo = function (uid, delta) {
@@ -3150,6 +4596,7 @@
             if (msg) msg.textContent = 'Обновляем ELO...';
             window.fizaiElo.adjust(uid, delta).then(function (p) {
                 if (msg) msg.textContent = 'Готово: ' + p.name + ' — ' + p.elo + ' ELO';
+                window.adminLogAction('ELO ' + (delta > 0 ? '+' : '') + delta + ' → ' + p.name + ' (' + p.elo + ')');
                 window.adminRenderEloList();
             }).catch(function (e) {
                 if (msg) msg.textContent = 'Ошибка: ' + ((e && e.message) ? e.message : e);
@@ -3184,6 +4631,7 @@
             if (msg) msg.textContent = 'Устанавливаем ELO...';
             window.fizaiElo.setElo(uid, value).then(function (p) {
                 if (msg) msg.textContent = 'Готово: ' + p.name + ' — ' + p.elo + ' ELO';
+                window.adminLogAction('ELO установлен ' + value + ' → ' + p.name);
                 window.adminRenderEloList();
             }).catch(function (e) {
                 if (msg) msg.textContent = 'Ошибка: ' + ((e && e.message) ? e.message : e);
@@ -3206,6 +4654,7 @@
             if (msg) msg.textContent = 'Изменяем число квизов...';
             window.fizaiElo.adjustQuizzes(uid, delta).then(function (p) {
                 if (msg) msg.textContent = 'Готово: ' + p.name + ' — квизов ' + p.quizzes;
+                window.adminLogAction('Квизы ' + (delta > 0 ? '+' : '') + delta + ' → ' + p.name + ' (' + p.quizzes + ')');
                 window.adminRenderEloList();
             }).catch(function (e) {
                 if (msg) msg.textContent = 'Ошибка: ' + ((e && e.message) ? e.message : e);
@@ -3228,6 +4677,7 @@
             if (msg) msg.textContent = 'Устанавливаем число квизов...';
             window.fizaiElo.setQuizzes(uid, value).then(function (p) {
                 if (msg) msg.textContent = 'Готово: ' + p.name + ' — квизов ' + p.quizzes;
+                window.adminLogAction('Число квизов установлено ' + value + ' → ' + p.name);
                 window.adminRenderEloList();
             }).catch(function (e) {
                 if (msg) msg.textContent = 'Ошибка: ' + ((e && e.message) ? e.message : e);
@@ -3241,6 +4691,8 @@
                 window.fizaiElo.refresh().then(function () {
                     if (msg) msg.textContent = '';
                     window.adminRenderReviews();
+                    if (typeof window.adminRenderEloList === 'function') window.adminRenderEloList();
+                    if (typeof window.adminRenderSummary === 'function') window.adminRenderSummary();
                 }).catch(function (e) {
                     if (msg) msg.textContent = 'Ошибка: ' + ((e && e.message) ? e.message : e);
                     window.adminRenderReviews();
@@ -3252,30 +4704,77 @@
 
         window.adminRenderReviews = function () {
             const el = document.getElementById('admin-reviews-list');
-            if (!el) return;
-            const neg = document.getElementById('admin-reviews-negative');
-            const onlyNegative = !!(neg && neg.checked);
-            const list = (window.reviewsList || []).filter(function (r) {
-                return !onlyNegative || (Number(r.rating) || 0) <= 2;
+            const summaryEl = document.getElementById('admin-reviews-summary');
+            const all = Array.isArray(window.reviewsList) ? window.reviewsList.slice() : [];
+            const players = (window.fizaiElo && typeof window.fizaiElo.getPlayers === 'function') ? window.fizaiElo.getPlayers() : [];
+            const avatarByUid = {};
+            players.forEach(function (p) { if (p && p.uid) avatarByUid[p.uid] = p.avatar || ''; });
+            const avg = all.length ? (all.reduce(function (s, r) { return s + (Number(r.rating) || 0); }, 0) / all.length).toFixed(1) : '0';
+            const negCount = all.filter(function (r) { return (Number(r.rating) || 0) <= 2; }).length;
+            const ratingEl = document.getElementById('admin-reviews-rating');
+            const searchEl = document.getElementById('admin-reviews-search');
+            const ratingFilter = ratingEl ? ratingEl.value : 'all';
+            const search = searchEl ? searchEl.value.trim().toLowerCase() : '';
+            const list = all.filter(function (r) {
+                const rating = Number(r.rating) || 0;
+                if (ratingFilter === 'neg' && rating > 2) return false;
+                if (ratingFilter !== 'all' && ratingFilter !== 'neg' && rating !== Number(ratingFilter)) return false;
+                if (!search) return true;
+                return String(r.name || '').toLowerCase().indexOf(search) !== -1
+                    || String(r.text || '').toLowerCase().indexOf(search) !== -1
+                    || String(r.id || '').toLowerCase().indexOf(search) !== -1;
             });
+            if (summaryEl) {
+                summaryEl.textContent = all.length
+                    ? ('Всего: ' + all.length + ' · средняя оценка: ' + avg + '★ · негативных (1–2★): ' + negCount + (list.length !== all.length ? ' · показано: ' + list.length : ''))
+                    : 'Удаляйте негативные или нарушающие правила отзывы';
+            }
+            if (!el) return;
             if (!list.length) {
-                el.innerHTML = '<p class="text-gray-500">' + (onlyNegative ? 'Негативных отзывов нет.' : 'Пока нет отзывов.') + '</p>';
+                el.innerHTML = '<p class="text-gray-500">' + (all.length ? 'По выбранному фильтру отзывов нет.' : 'Пока нет отзывов.') + '</p>';
+                if (typeof window.adminRenderSummary === 'function') window.adminRenderSummary();
                 return;
             }
             el.innerHTML = list.map(function (r) {
                 const rating = Math.max(1, Math.min(5, Number(r.rating) || 5));
                 const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
+                const safeId = String(r.id || '').replace(/[^A-Za-z0-9_-]/g, '');
                 const dateStr = r.date ? (function () { try { return new Date(r.date).toLocaleDateString(); } catch (e) { return r.date; } })() : '';
+                const avatar = avatarByUid[r.id] || '';
                 return `<div class="flex items-start gap-3 bg-dark-900/60 border border-dark-600 rounded-xl p-3">
+                    ${fizaiAvatarHtml(avatar, r.name, 'w-9 h-9 rounded-full', 'text-base')}
                     <div class="min-w-0 flex-1">
                         <p class="text-gray-200 truncate">${escapeHtml(r.name || 'Аноним')} <span class="text-amber-400 text-xs">${stars}</span>${dateStr ? ` <span class="text-[10px] text-gray-500">${escapeHtml(dateStr)}</span>` : ''}</p>
                         <p class="text-xs text-gray-400 mt-1 leading-relaxed">${escapeHtml(r.text || '')}</p>
+                        <p class="text-[10px] text-gray-600 mt-1">ID ${escapeHtml(safeId.slice(0, 8))}</p>
                     </div>
-                    <button onclick="adminDeleteReview('${escapeHtml(r.id)}')" title="Удалить отзыв" aria-label="Удалить отзыв" class="shrink-0 w-8 h-8 rounded-lg bg-dark-700 hover:bg-red-500/20 text-gray-400 hover:text-red-300 border border-dark-600 hover:border-red-500/30 flex items-center justify-center transition-all">
+                    <button onclick="adminDeleteReview('${safeId}')" title="Удалить отзыв" aria-label="Удалить отзыв" class="shrink-0 w-8 h-8 rounded-lg bg-dark-700 hover:bg-red-500/20 text-gray-400 hover:text-red-300 border border-dark-600 hover:border-red-500/30 flex items-center justify-center transition-all">
                         <i class="fa-solid fa-trash text-xs"></i>
                     </button>
                 </div>`;
             }).join('');
+            if (typeof window.adminRenderSummary === 'function') window.adminRenderSummary();
+        };
+
+        window.adminExportReviewsCsv = function () {
+            const msg = document.getElementById('admin-reviews-msg');
+            const list = Array.isArray(window.reviewsList) ? window.reviewsList : [];
+            if (!list.length) {
+                if (msg) msg.textContent = 'Пока нет отзывов для экспорта.';
+                return;
+            }
+            const esc = function (v) {
+                const s = String(v == null ? '' : v).replace(/"/g, '""');
+                return '"' + s + '"';
+            };
+            const lines = ['ID;Имя;Оценка;Текст;Дата'];
+            list.forEach(function (r) {
+                lines.push([esc(r.id || ''), esc(r.name || ''), esc(r.rating || ''), esc(r.text || ''), esc(r.date || '')].join(';'));
+            });
+            const d = new Date();
+            const stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            const ok = _adminDownload('fizai-reviews-' + stamp + '.csv', '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8;');
+            if (msg) msg.textContent = ok ? ('CSV-файл с отзывами скачан (' + list.length + ').') : 'Не удалось создать CSV.';
         };
 
         let adminReviewRemovePending = {};
@@ -3295,6 +4794,7 @@
             if (msg) msg.textContent = 'Удаляем отзыв...';
             window.fizaiElo.deleteReview(id).then(function () {
                 if (msg) msg.textContent = 'Отзыв удалён.';
+                window.adminLogAction('Удалён отзыв пользователя ' + String(id).slice(0, 8));
                 window.adminRenderReviews();
             }).catch(function (e) {
                 if (msg) msg.textContent = 'Ошибка: ' + ((e && e.message) ? e.message : e);
@@ -3318,6 +4818,7 @@
             if (msg) msg.textContent = 'Удаляем игрока из рейтинга...';
             window.fizaiElo.removePlayer(uid).then(function () {
                 if (msg) msg.textContent = 'Игрок удалён из рейтинга. Он появится снова после входа или квиза.';
+                window.adminLogAction('Игрок ' + String(uid).slice(0, 8) + ' удалён из рейтинга');
                 window.adminRenderEloList();
             }).catch(function (e) {
                 if (msg) msg.textContent = 'Ошибка: ' + ((e && e.message) ? e.message : e);
@@ -3357,6 +4858,7 @@
             })).then(function (results) {
                 const ok = results.filter(function (r) { return r; }).length;
                 if (msg) msg.textContent = 'Готово: ELO изменён у ' + ok + ' из ' + uids.length + ' игроков.';
+                window.adminLogAction('Массовое изменение ELO на ' + (delta > 0 ? '+' : '') + delta + ' (' + ok + ' игроков)');
                 window.adminRenderEloList();
             });
         };
@@ -3372,14 +4874,18 @@
                 const s = String(v == null ? '' : v).replace(/"/g, '""');
                 return '"' + s + '"';
             };
-            const lines = ['Имя;ELO;Квизов;Лучший %;Привилегия;ID'];
+            const lines = ['Имя;ELO;Квизов;Лучший %;Привилегия;Аватарка;ID'];
             players.forEach(function (p) {
+                const avatarKind = fizaiAvatarIsImageValue(p.avatar)
+                    ? (String(p.avatar).indexOf('/.netlify/') === 0 ? 'загруженное фото' : 'ссылка')
+                    : (p.avatar ? 'готовая' : 'нет');
                 lines.push([
                     esc(p.name || ''),
                     esc(p.elo || 0),
                     esc(p.quizzes || 0),
                     esc(p.best || 0),
                     esc(p.privilege && p.privilege.title ? p.privilege.title : ''),
+                    esc(avatarKind),
                     esc(p.uid || '')
                 ].join(';'));
             });
@@ -3417,6 +4923,7 @@
             if (msg) msg.textContent = 'Выдаём привилегию...';
             window.fizaiElo.setPrivilege(uid, title, desc).then(function (p) {
                 if (msg) msg.textContent = 'Привилегия «' + p.title + '» выдана.';
+                window.adminLogAction('Выдана привилегия «' + p.title + '» игроку ' + String(uid).slice(0, 8));
                 window.adminRenderEloList();
             }).catch(function (e) {
                 if (msg) msg.textContent = 'Ошибка: ' + ((e && e.message) ? e.message : e);
@@ -3432,6 +4939,7 @@
             if (msg) msg.textContent = 'Убираем привилегию...';
             window.fizaiElo.clearPrivilege(uid).then(function () {
                 if (msg) msg.textContent = 'Привилегия убрана.';
+                window.adminLogAction('Убрана привилегия у игрока ' + String(uid).slice(0, 8));
                 window.adminRenderEloList();
             }).catch(function (e) {
                 if (msg) msg.textContent = 'Ошибка: ' + ((e && e.message) ? e.message : e);
@@ -4212,6 +5720,7 @@ Interface language: English. The whole app is now in English, so always answer t
                 clearTimeout(t._hideTimer);
                 t._hideTimer = setTimeout(function () { t.style.opacity = '0'; }, 3400);
             }
+            window.fizaiToast = toast;
 
             // Если Firebase Auth не загрузился — не оставляем «мёртвые» кнопки
             if (!authAvailable) {
@@ -4312,7 +5821,7 @@ Interface language: English. The whole app is now in English, so always answer t
                         at = value;
                     }
                 });
-                return fizaiAvatarPreset(id) ? id : '';
+                return fizaiAvatarNormalize(id);
             }
             function readPrivilegeFromData(data, uid) {
                 let title = '', desc = '', titleAt = -1, descAt = -1;
@@ -4411,6 +5920,9 @@ Interface language: English. The whole app is now in English, so always answer t
                 if (typeof window.renderReviews === 'function') window.renderReviews();
                 if (typeof window.fizaiSyncAvatarFromElo === 'function') window.fizaiSyncAvatarFromElo();
                 if (typeof window.fizaiRefreshProfileModal === 'function') window.fizaiRefreshProfileModal();
+                if (window.fizaiAchievements && typeof window.fizaiAchievements.check === 'function') {
+                    window.fizaiAchievements.check(true);
+                }
             }
             function attachEloListener() {
                 if (eloListenerAttached) return;
@@ -4525,6 +6037,36 @@ Interface language: English. The whole app is now in English, so always answer t
                         console.warn('ELO: результат не сохранён:', err && err.message);
                         const me = Elo.getMe();
                         return { earned: earned, elo: me ? me.elo : 0, error: true };
+                    });
+                },
+                awardBonus: function (delta) {
+                    if (!currentUser || !currentUser.uid) return Promise.resolve(null);
+                    const d = Math.max(0, Math.min(1000, Math.round(Number(delta) || 0)));
+                    if (!d) return Promise.resolve(null);
+                    const uid = currentUser.uid;
+                    const name = eloPublicName(currentUser);
+                    const nameB64 = b64urlEncode(name);
+                    return eloRef('lb', uid, nameB64).transaction(function (cur) {
+                        const base = unpackElo(cur);
+                        return packElo(base.elo + d, base.quizzes, base.best);
+                    }).then(function (res) {
+                        const stats = unpackElo(res.snapshot.val());
+                        const updatedAt = Date.now() / 1000;
+                        writeEloTimestamp(uid, nameB64, updatedAt);
+                        const prev = eloPlayers.find(function (x) { return x.uid === uid; }) || {};
+                        const player = {
+                            uid: uid, name: name, nameB64: nameB64,
+                            elo: stats.elo, quizzes: stats.quizzes, best: stats.best,
+                            updatedAt: updatedAt,
+                            privilege: prev.privilege || null,
+                            avatar: prev.avatar || ''
+                        };
+                        mergeEloPlayer(player);
+                        notifyElo();
+                        return { earned: d, elo: player.elo };
+                    }).catch(function (err) {
+                        console.warn('ELO: бонус не начислен:', err && err.message);
+                        return { earned: 0, elo: 0, error: true };
                     });
                 },
                 adjust: function (uid, delta) {
@@ -4680,9 +6222,9 @@ Interface language: English. The whole app is now in English, so always answer t
                 },
                 setAvatarUrl: function (uid, url) {
                     uid = String(uid || '');
-                    url = String(url || '').trim();
+                    const safeUrl = fizaiAvatarNormalize(url);
                     if (!uid) return Promise.reject(new Error('Игрок не найден'));
-                    if (url.indexOf('http://') !== 0 && url.indexOf('https://') !== 0) return Promise.reject(new Error('Введите ссылку, начинающуюся с http:// или https://'));
+                    if (!fizaiAvatarIsImageValue(safeUrl)) return Promise.reject(new Error('Введите ссылку http:// или https:// длиной до 512 символов'));
                     return db.ref('stats/online').once('value').then(function (snap) {
                         const data = snap.val() || {};
                         const removals = [];
@@ -4693,13 +6235,20 @@ Interface language: English. The whole app is now in English, so always answer t
                             }
                         });
                         return Promise.all(removals).then(function () {
-                            return eloRef('av', uid, b64urlEncode(url)).set(Date.now() / 1000);
+                            return eloRef('av', uid, b64urlEncode(safeUrl)).set(Date.now() / 1000);
                         });
                     }).then(function () {
                         const i = eloPlayers.findIndex(function (p) { return p.uid === uid; });
-                        if (i !== -1) eloPlayers[i].avatar = url;
+                        if (i !== -1) eloPlayers[i].avatar = safeUrl;
+                        if (currentUser && currentUser.uid === uid) {
+                            try {
+                                localStorage.setItem('fizai_avatar_v1', safeUrl);
+                                localStorage.setItem('fizai_avatar_uid', uid);
+                            } catch (e) {}
+                            if (typeof window.fizaiRefreshAvatarUI === 'function') window.fizaiRefreshAvatarUI();
+                        }
                         notifyElo();
-                        return { uid: uid, avatar: url };
+                        return { uid: uid, avatar: safeUrl };
                     });
                 },
                 clearAvatar: function (uid) {
@@ -4884,11 +6433,11 @@ Interface language: English. The whole app is now in English, so always answer t
                 } catch (e) {}
                 const myUid = currentUser ? currentUser.uid : ((window.fizaiElo && typeof window.fizaiElo.getUid === 'function') ? window.fizaiElo.getUid() : '');
                 if (myUid && storedUid && storedUid !== myUid) id = '';
-                if (!fizaiAvatarPreset(id)) id = '';
+                id = fizaiAvatarNormalize(id);
                 // fall back to ELO shared avatar
                 if (!id && window.fizaiElo && typeof window.fizaiElo.getMe === 'function') {
                     const me = window.fizaiElo.getMe();
-                    if (me && me.avatar && fizaiAvatarPreset(me.avatar)) id = me.avatar;
+                    if (me && me.avatar) id = fizaiAvatarNormalize(me.avatar);
                 }
                 return id;
             }
@@ -4896,38 +6445,29 @@ Interface language: English. The whole app is now in English, so always answer t
             function setAvatar(el, user) {
                 if (!el) return;
                 const name = displayName(user) || '?';
-                el.style.backgroundImage = '';
-                el.style.backgroundSize = '';
-                el.style.backgroundPosition = '';
-                el.style.background = '';
-                const presetId = user ? fizaiMyAvatarId() : '';
-                const preset = fizaiAvatarPreset(presetId);
-                if (preset) {
-                    el.textContent = preset.emoji;
-                    el.style.background = preset.bg;
-                    return;
+                let avatar = '';
+                if (user) {
+                    avatar = fizaiMyAvatarId();
+                    if (!avatar && user.photoURL) {
+                        const photo = fizaiAvatarNormalize(user.photoURL);
+                        if (fizaiAvatarIsImageValue(photo)) avatar = photo;
+                    }
                 }
-                el.textContent = name.charAt(0).toUpperCase();
-                if (user && user.photoURL) {
-                    el.textContent = '';
-                    el.style.backgroundImage = 'url("' + String(user.photoURL).replace(/"/g, '%22') + '")';
-                    el.style.backgroundSize = 'cover';
-                    el.style.backgroundPosition = 'center';
-                }
+                fizaiPaintAvatar(el, avatar, name);
             }
 
 
             function fizaiSyncAvatarFromElo() {
                 const me = (window.fizaiElo && typeof window.fizaiElo.getMe === 'function') ? window.fizaiElo.getMe() : null;
-                if (!me) return;
+                if (!me || !currentUser) return;
                 try {
-                if (me.avatar) {
-                    localStorage.setItem('fizai_avatar_v1', me.avatar);
-                    localStorage.setItem('fizai_avatar_uid', String(currentUser.uid));
-                } else {
-                    localStorage.removeItem('fizai_avatar_v1');
-                    localStorage.removeItem('fizai_avatar_uid');
-                }
+                    if (me.avatar) {
+                        localStorage.setItem('fizai_avatar_v1', me.avatar);
+                        localStorage.setItem('fizai_avatar_uid', String(currentUser.uid));
+                    } else {
+                        localStorage.removeItem('fizai_avatar_v1');
+                        localStorage.removeItem('fizai_avatar_uid');
+                    }
                 } catch (e) {}
                 fizaiRefreshAvatarUI();
             }
@@ -4995,6 +6535,7 @@ Interface language: English. The whole app is now in English, so always answer t
                     if (bottomBtn) { bottomBtn.textContent = 'Войти в аккаунт'; bottomBtn.onclick = function () { openAuthModal('login'); }; }
                 }
 
+                if (user) fizaiRefreshAvatarUI();
                 if (!user) closeAccountMenu();
             }
 
@@ -5242,6 +6783,7 @@ Interface language: English. The whole app is now in English, so always answer t
                 try {
                     await saveQueue.catch(function () {});
                     await auth.signOut();
+                    if (typeof fizaiClearPrivateSessionState === 'function') fizaiClearPrivateSessionState();
                     closeAccountMenu();
                     toast('Вы вышли из аккаунта.', 'success');
                 } catch (err) {
@@ -5638,8 +7180,33 @@ Interface language: English. The whole app is now in English, so always answer t
             }
 
             // ===== Firebase Auth =====
+            let fizaiAuthResolved = false;
+            function fizaiClearPrivateSessionState() {
+                try {
+                    localStorage.removeItem('fizai_avatar_v1');
+                    localStorage.removeItem('fizai_avatar_uid');
+                    localStorage.removeItem('fizai_admin_unlocked');
+                } catch (e) {}
+                const adminModal = document.getElementById('admin-modal');
+                if (adminModal) adminModal.style.display = 'none';
+                const adminView = document.getElementById('view-admin');
+                if (adminView && !adminView.classList.contains('hidden') && typeof window.switchTab === 'function') {
+                    window.switchTab('dashboard');
+                }
+            }
             function handleAuthState(user) {
                 const previousUid = currentUser ? currentUser.uid : null;
+                const nextUid = user ? user.uid : null;
+                let storedAuthUid = '';
+                try { storedAuthUid = localStorage.getItem('fizai_last_auth_uid_v1') || ''; } catch (e) {}
+                if ((fizaiAuthResolved && previousUid !== nextUid) || (nextUid && storedAuthUid && storedAuthUid !== nextUid)) {
+                    fizaiClearPrivateSessionState();
+                }
+                fizaiAuthResolved = true;
+                try {
+                    if (nextUid) localStorage.setItem('fizai_last_auth_uid_v1', nextUid);
+                    else localStorage.removeItem('fizai_last_auth_uid_v1');
+                } catch (e) {}
                 currentUser = user || null;
                 if (window.fizaiElo && typeof window.fizaiElo.setCurrentUser === 'function') {
                     window.fizaiElo.setCurrentUser(currentUser);
@@ -5649,10 +7216,11 @@ Interface language: English. The whole app is now in English, so always answer t
                 updateAIView();
                 if (typeof refreshAdminNav === 'function') refreshAdminNav();
 
+                let eloReady = null;
                 if (currentUser) {
                     saveUserProfile(currentUser);
                     if (window.fizaiElo && typeof window.fizaiElo.ensureProfile === 'function') {
-                        window.fizaiElo.ensureProfile(currentUser);
+                        eloReady = window.fizaiElo.ensureProfile(currentUser);
                     }
                     if (previousUid !== currentUser.uid) {
                         resetChatSession();
@@ -5666,6 +7234,31 @@ Interface language: English. The whole app is now in English, so always answer t
                     resetChatSession();
                     if (window.fizaiElo && typeof window.fizaiElo.refresh === 'function') window.fizaiElo.refresh();
                 }
+                // Сначала подтягиваем серию и прогресс из аккаунта, потом рисуем и начисляем ELO
+                function afterDailyReady() {
+                    if (window.fizaiDaily && typeof window.fizaiDaily.render === 'function') window.fizaiDaily.render();
+                    if (window.fizaiDaily && typeof window.fizaiDaily.claimPendingElo === 'function') {
+                        if (eloReady && typeof eloReady.then === 'function') {
+                            eloReady.then(function () { window.fizaiDaily.claimPendingElo(); });
+                        } else {
+                            window.fizaiDaily.claimPendingElo();
+                        }
+                    }
+                }
+                let progressReady = null;
+                if (window.fizaiDailySync && typeof window.fizaiDailySync.setUser === 'function') {
+                    try {
+                        progressReady = window.fizaiDailySync.setUser(currentUser ? currentUser.uid : null);
+                    } catch (e) {
+                        progressReady = null;
+                    }
+                }
+                if (progressReady && typeof progressReady.then === 'function') {
+                    progressReady.then(afterDailyReady, afterDailyReady);
+                } else {
+                    afterDailyReady();
+                }
+                if (window.fizaiAchievements && typeof window.fizaiAchievements.check === 'function') window.fizaiAchievements.check(false);
             }
 
             auth.onAuthStateChanged(handleAuthState);
@@ -5864,6 +7457,7 @@ Interface language: English. The whole app is now in English, so always answer t
                 const totalEl = $('profile-total'); if (totalEl) totalEl.textContent = total;
                 const avgEl = $('profile-avg'); if (avgEl) avgEl.textContent = avg + '%';
                 const bestEl = $('profile-best'); if (bestEl) bestEl.textContent = best + '%';
+                if (typeof window.renderProfileAchievements === 'function') window.renderProfileAchievements();
                 // по классам
                 const byGradeEl = $('profile-by-grade');
                 if (byGradeEl) {
@@ -5909,11 +7503,24 @@ Interface language: English. The whole app is now in English, so always answer t
                 const modal = $('profile-modal');
                 if (modal) { modal.style.display = 'none'; document.body.style.overflow = ''; }
             }
+            let avatarUploadBusy = false;
+            let avatarUrlBusy = false;
+            function setAvatarUploadBusy(busy) {
+                avatarUploadBusy = !!busy;
+                const btn = $('avatar-upload-btn');
+                const label = $('avatar-upload-label');
+                if (btn) {
+                    btn.disabled = !!busy;
+                    btn.classList.toggle('opacity-60', !!busy);
+                    btn.classList.toggle('pointer-events-none', !!busy);
+                }
+                if (label) label.textContent = busy ? 'Загружаем...' : 'Выбрать фото';
+            }
             function openAvatarPicker() {
                 if (!currentUser) { openAuthModal('login'); return; }
                 const grid = $('avatar-picker-grid');
                 const msg = $('avatar-picker-msg');
-                if (msg) msg.classList.add('hidden');
+                if (msg) { msg.classList.add('hidden'); msg.textContent = ''; }
                 const current = fizaiMyAvatarId();
                 if (grid) {
                     grid.innerHTML = FIZAI_AVATARS.map(function (a) {
@@ -5926,11 +7533,22 @@ Interface language: English. The whole app is now in English, so always answer t
                         </button>`;
                     }).join('');
                 }
-                const urlInput = $('avatar-url-input');
-                if (urlInput) {
-                    const shared = fizaiMyAvatarId();
-                    urlInput.value = (shared.indexOf('http://') === 0 || shared.indexOf('https://') === 0) ? shared : '';
+                const preview = $('avatar-current-preview');
+                if (preview) fizaiPaintAvatar(preview, current, currentUser ? displayName(currentUser) : '');
+                const label = $('avatar-current-label');
+                if (label) {
+                    const preset = fizaiAvatarPreset(current);
+                    if (preset) label.textContent = 'Готовая аватарка ' + preset.emoji;
+                    else if (current.indexOf('/.netlify/functions/avatar') === 0) label.textContent = 'Загруженное фото';
+                    else if (/^https?:\/\//i.test(current)) label.textContent = 'Фото по ссылке';
+                    else label.textContent = 'Стандартная (буква имени)';
                 }
+                const urlInput = $('avatar-url-input');
+                if (urlInput) urlInput.value = /^https?:\/\//i.test(current) ? current : '';
+                const fileInput = $('avatar-file-input');
+                if (fileInput) fileInput.value = '';
+                setAvatarUploadBusy(false);
+                avatarUrlBusy = false;
                 if (typeof updateAvatarUrlPreview === 'function') updateAvatarUrlPreview();
                 const modal = $('avatar-modal');
                 if (modal) { modal.style.display = 'flex'; document.body.style.overflow = 'hidden'; }
@@ -5945,21 +7563,94 @@ Interface language: English. The whole app is now in English, so always answer t
                 if (!anyOpen) document.body.style.overflow = '';
             }
 
-            function avatarPickerMessage(text, isError) {
+            function avatarPickerMessage(text, isError, isPending) {
                 const msg = $('avatar-picker-msg');
                 if (!msg) return;
                 msg.textContent = text;
                 msg.className = 'text-sm rounded-xl px-3 py-2 mb-3 ' + (isError
                     ? 'bg-red-500/15 text-red-300 border border-red-500/30'
-                    : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30');
+                    : (isPending
+                        ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                        : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'));
+                msg.classList.remove('hidden');
+            }
+
+            function fizaiProbeImage(url, timeoutMs) {
+                return new Promise(function (resolve, reject) {
+                    let done = false;
+                    const img = new Image();
+                    const timer = setTimeout(function () {
+                        if (done) return;
+                        done = true;
+                        img.onload = img.onerror = null;
+                        reject(new Error('Картинка не загрузилась вовремя'));
+                    }, timeoutMs || 12000);
+                    img.onload = function () {
+                        if (done) return;
+                        done = true;
+                        clearTimeout(timer);
+                        if (img.naturalWidth > 0) resolve(img); else reject(new Error('Пустое изображение'));
+                    };
+                    img.onerror = function () {
+                        if (done) return;
+                        done = true;
+                        clearTimeout(timer);
+                        reject(new Error('Не удалось загрузить картинку'));
+                    };
+                    img.src = url;
+                });
+            }
+
+            function fizaiCropImageToDataUrl(file, size) {
+                return new Promise(function (resolve, reject) {
+                    const objectUrl = URL.createObjectURL(file);
+                    const img = new Image();
+                    img.onload = function () {
+                        try {
+                            const s = size || 256;
+                            const canvas = document.createElement('canvas');
+                            canvas.width = s;
+                            canvas.height = s;
+                            const ctx = canvas.getContext('2d');
+                            ctx.fillStyle = '#0b0f19';
+                            ctx.fillRect(0, 0, s, s);
+                            const iw = img.naturalWidth || img.width;
+                            const ih = img.naturalHeight || img.height;
+                            if (!iw || !ih) throw new Error('Пустое изображение');
+                            const scale = Math.max(s / iw, s / ih);
+                            const w = iw * scale;
+                            const h = ih * scale;
+                            const x = (s - w) / 2;
+                            const y = (s - h) / 2;
+                            if (ctx.imageSmoothingEnabled) ctx.imageSmoothingQuality = 'high';
+                            ctx.drawImage(img, x, y, w, h);
+                            const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+                            URL.revokeObjectURL(objectUrl);
+                            resolve(dataUrl);
+                        } catch (e) {
+                            URL.revokeObjectURL(objectUrl);
+                            reject(e);
+                        }
+                    };
+                    img.onerror = function () {
+                        URL.revokeObjectURL(objectUrl);
+                        reject(new Error('Не удалось прочитать изображение'));
+                    };
+                    img.src = objectUrl;
+                });
             }
 
             function selectAvatarChoice(avatarId) {
                 if (!currentUser) return;
+                if (!fizaiAvatarPreset(avatarId)) {
+                    avatarPickerMessage('Неизвестная аватарка.', true);
+                    return;
+                }
                 if (!window.fizaiElo || typeof window.fizaiElo.setAvatar !== 'function') {
                     avatarPickerMessage('ELO-модуль не загрузился. Обновите страницу.', true);
                     return;
                 }
+                avatarPickerMessage('Сохраняем аватарку...', false, true);
                 window.fizaiElo.setAvatar(currentUser.uid, avatarId).then(function () {
                     try {
                         localStorage.setItem('fizai_avatar_v1', avatarId);
@@ -5967,150 +7658,170 @@ Interface language: English. The whole app is now in English, so always answer t
                     } catch (e) {}
                     fizaiRefreshAvatarUI();
                     openAvatarPicker();
-                    avatarPickerMessage('Аватарка обновлена!', false);
+                    avatarPickerMessage('Готовая аватарка установлена!', false);
                 }).catch(function (e) {
                     avatarPickerMessage('Ошибка: ' + ((e && e.message) ? e.message : e), true);
                 });
             }
 
-            function clearAvatarChoice() {
+            async function clearAvatarChoice() {
                 if (!currentUser) return;
                 if (!window.fizaiElo || typeof window.fizaiElo.clearAvatar !== 'function') {
                     avatarPickerMessage('ELO-модуль не загрузился. Обновите страницу.', true);
                     return;
                 }
-                window.fizaiElo.clearAvatar(currentUser.uid).then(function () {
-                    fizaiRefreshAvatarUI();
-                    openAvatarPicker();
-                    avatarPickerMessage('Аватарка сброшена.', false);
-                }).catch(function (e) {
-                    avatarPickerMessage('Ошибка: ' + ((e && e.message) ? e.message : e), true);
-                });
-            }
-
-            function updateAvatarUrlPreview() {
-                const input = $('avatar-url-input');
-                const preview = $('avatar-url-preview');
-                if (!input || !preview) return;
-                const url = String(input.value || '').trim();
-                preview.style.backgroundImage = '';
-                preview.style.backgroundSize = '';
-                preview.style.backgroundPosition = '';
-                preview.style.background = '';
-                preview.textContent = '?';
-                if (!url) return;
-                if (url.indexOf('http://') !== 0 && url.indexOf('https://') !== 0) return;
-                var img = new Image();
-                img.onload = function () {
-                    preview.textContent = '';
-                    preview.style.backgroundImage = 'url("' + url.replace(/"/g, '%22') + '")';
-                    preview.style.backgroundSize = 'cover';
-                    preview.style.backgroundPosition = 'center';
-                };
-                img.onerror = function () { preview.textContent = '✕'; };
-                img.src = url;
-            }
-
-            function setAvatarUrlChoice() {
-                const input = $('avatar-url-input');
-                const url = input ? String(input.value || '').trim() : '';
-                if (!currentUser) return;
-                if (!url) {
-                    avatarPickerMessage('Введите ссылку на картинку.', true);
-                    return;
-                }
-                if (url.indexOf('http://') !== 0 && url.indexOf('https://') !== 0) {
-                    avatarPickerMessage('Ссылка должна начинаться с http:// или https://', true);
-                    return;
-                }
-                if (!window.fizaiElo || typeof window.fizaiElo.setAvatarUrl !== 'function') {
-                    avatarPickerMessage('ELO-модуль не загрузился. Обновите страницу.', true);
-                    return;
-                }
-                avatarPickerMessage('Проверяем картинку...', false);
-                var img = new Image();
-                img.onload = function () {
-                    window.fizaiElo.setAvatarUrl(currentUser.uid, url).then(function () {
-                        try {
-                            localStorage.setItem('fizai_avatar_v1', url);
-                            localStorage.setItem('fizai_avatar_uid', currentUser.uid);
-                        } catch (e) {}
-                        fizaiRefreshAvatarUI();
-                        openAvatarPicker();
-                        avatarPickerMessage('Аватарка по ссылке установлена!', false);
-                    }).catch(function (e) {
-                        avatarPickerMessage('Ошибка: ' + ((e && e.message) ? e.message : e), true);
-                    });
-                };
-                img.onerror = function () {
-                    avatarPickerMessage('Не удалось загрузить картинку по этой ссылке. Проверьте, что это прямая ссылка на изображение (jpg/png/gif/webp).', true);
-                };
-                img.src = url;
-            }
-
-            function clearAvatarUrlChoice() {
-                if (!currentUser) return;
-                if (!window.fizaiElo || typeof window.fizaiElo.clearAvatar !== 'function') {
-                    avatarPickerMessage('ELO-модуль не загрузился. Обновите страницу.', true);
-                    return;
-                }
-                window.fizaiElo.clearAvatar(currentUser.uid).then(function () {
+                avatarPickerMessage('Сбрасываем аватарку...', false, true);
+                try {
+                    const uid = currentUser.uid;
+                    await window.fizaiElo.clearAvatar(uid);
+                    try {
+                        const token = await currentUser.getIdToken();
+                        await fetch('/.netlify/functions/avatar', {
+                            method: 'DELETE',
+                            headers: { Authorization: 'Bearer ' + token }
+                        }).catch(function () {});
+                    } catch (e2) {}
                     try {
                         localStorage.removeItem('fizai_avatar_v1');
                         localStorage.removeItem('fizai_avatar_uid');
                     } catch (e) {}
                     fizaiRefreshAvatarUI();
                     openAvatarPicker();
-                    avatarPickerMessage('Ссылка убрана.', false);
-                }).catch(function (e) {
+                    avatarPickerMessage('Аватарка сброшена на стандартную.', false);
+                } catch (e) {
                     avatarPickerMessage('Ошибка: ' + ((e && e.message) ? e.message : e), true);
+                }
+            }
+
+            function updateAvatarUrlPreview() {
+                const input = $('avatar-url-input');
+                const preview = $('avatar-url-preview');
+                if (!input || !preview) return;
+                const token = (preview._fizaiPreviewToken || 0) + 1;
+                preview._fizaiPreviewToken = token;
+                const url = String(input.value || '').trim();
+                preview.style.backgroundImage = '';
+                preview.style.backgroundSize = '';
+                preview.style.backgroundPosition = '';
+                preview.style.backgroundRepeat = '';
+                preview.style.background = '';
+                preview.textContent = '?';
+                if (!url) return;
+                if (!/^https?:\/\//i.test(url) || url.length > 512 || /\s/.test(url)) {
+                    preview.textContent = '!';
+                    return;
+                }
+                preview.textContent = '…';
+                fizaiProbeImage(url, 10000).then(function () {
+                    if (preview._fizaiPreviewToken !== token) return;
+                    preview.textContent = '';
+                    preview.style.backgroundImage = fizaiAvatarCssUrl(url);
+                    preview.style.backgroundSize = 'cover';
+                    preview.style.backgroundPosition = 'center';
+                    preview.style.backgroundRepeat = 'no-repeat';
+                }).catch(function () {
+                    if (preview._fizaiPreviewToken !== token) return;
+                    preview.textContent = '✕';
                 });
             }
 
-            function handleAvatarFile(event) {
-                const file = event && event.target && event.target.files && event.target.files[0];
-                if (!file) return;
-                if (file.type.indexOf('image/') !== 0) {
-                    avatarPickerMessage('Выберите файл изображения.', true);
+            async function setAvatarUrlChoice() {
+                if (!currentUser) return;
+                if (avatarUrlBusy) return;
+                const input = $('avatar-url-input');
+                const url = input ? String(input.value || '').trim() : '';
+                if (!url) {
+                    avatarPickerMessage('Введите ссылку на картинку.', true);
                     return;
                 }
-                const reader = new FileReader();
-                reader.onload = function (e) {
-                    const img = new Image();
-                    img.onload = function () {
-                        const size = 96;
-                        const canvas = document.createElement('canvas');
-                        canvas.width = size;
-                        canvas.height = size;
-                        const ctx = canvas.getContext('2d');
-                        const scale = Math.max(size / img.width, size / img.height);
-                        const w = img.width * scale;
-                        const h = img.height * scale;
-                        const x = (size - w) / 2;
-                        const y = (size - h) / 2;
-                        ctx.drawImage(img, x, y, w, h);
-                        try {
-                            const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-                            setCustomAvatar(dataUrl);
-                            openAvatarPicker();
-                            avatarPickerMessage('Фото загружено!', false);
-                        } catch (err) {
-                            avatarPickerMessage('Не удалось обработать фото.', true);
-                        }
-                    };
-                    img.onerror = function () { avatarPickerMessage('Не удалось прочитать изображение.', true); };
-                    img.src = e.target.result;
-                };
-                reader.onerror = function () { avatarPickerMessage('Не удалось прочитать файл.', true); };
-                reader.readAsDataURL(file);
-                if (event.target) event.target.value = '';
+                if (!/^https?:\/\//i.test(url) || url.length > 512 || /\s/.test(url)) {
+                    avatarPickerMessage('Ссылка должна начинаться с http:// или https:// и быть не длиннее 512 символов.', true);
+                    return;
+                }
+                if (!window.fizaiElo || typeof window.fizaiElo.setAvatarUrl !== 'function') {
+                    avatarPickerMessage('ELO-модуль не загрузился. Обновите страницу.', true);
+                    return;
+                }
+                avatarUrlBusy = true;
+                avatarPickerMessage('Проверяем картинку...', false, true);
+                try {
+                    await fizaiProbeImage(url, 12000);
+                    await window.fizaiElo.setAvatarUrl(currentUser.uid, url);
+                    try {
+                        localStorage.setItem('fizai_avatar_v1', url);
+                        localStorage.setItem('fizai_avatar_uid', currentUser.uid);
+                    } catch (e) {}
+                    fizaiRefreshAvatarUI();
+                    openAvatarPicker();
+                    avatarPickerMessage('Аватарка по ссылке установлена!', false);
+                } catch (e) {
+                    const reason = (e && e.message) ? e.message : String(e);
+                    avatarPickerMessage(/Не удалось загрузить|не загрузилась|Пустое/.test(reason)
+                        ? 'Не удалось загрузить картинку по этой ссылке. Проверьте, что это прямая ссылка на изображение (jpg/png/gif/webp).'
+                        : ('Ошибка: ' + reason), true);
+                } finally {
+                    avatarUrlBusy = false;
+                }
             }
 
-            function clearCustomAvatarChoice() {
-                clearCustomAvatar();
-                openAvatarPicker();
-                avatarPickerMessage('Своё фото убрано.', false);
+            function clearAvatarUrlChoice() { return clearAvatarChoice(); }
+
+            async function handleAvatarFile(event) {
+                const input = event && event.target;
+                const file = input && input.files && input.files[0];
+                if (input) input.value = '';
+                if (!file) return;
+                if (!currentUser) { openAuthModal('login'); return; }
+                if (avatarUploadBusy) return;
+                const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+                if (allowed.indexOf(String(file.type || '').toLowerCase()) === -1) {
+                    avatarPickerMessage('Выберите изображение JPG, PNG, WebP или GIF.', true);
+                    return;
+                }
+                if (file.size > 25 * 1024 * 1024) {
+                    avatarPickerMessage('Файл слишком большой (максимум 25 МБ).', true);
+                    return;
+                }
+                if (!window.fizaiElo || typeof window.fizaiElo.setAvatarUrl !== 'function') {
+                    avatarPickerMessage('ELO-модуль не загрузился. Обновите страницу.', true);
+                    return;
+                }
+                setAvatarUploadBusy(true);
+                avatarPickerMessage('Обрабатываем и загружаем фото...', false, true);
+                try {
+                    const dataUrl = await fizaiCropImageToDataUrl(file, 256);
+                    const idToken = await currentUser.getIdToken();
+                    const resp = await fetch('/.netlify/functions/avatar', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ idToken: idToken, dataUrl: dataUrl })
+                    });
+                    let data = null;
+                    try { data = await resp.json(); } catch (e) {}
+                    if (!resp.ok || !data || !data.url) {
+                        const msg = (data && data.error && data.error.message)
+                            ? data.error.message
+                            : ('Сервер не принял фото (код ' + resp.status + ')');
+                        throw new Error(msg);
+                    }
+                    const url = String(data.url);
+                    if (!fizaiAvatarIsImageValue(url)) throw new Error('Сервер вернул некорректную ссылку на фото');
+                    await window.fizaiElo.setAvatarUrl(currentUser.uid, url);
+                    try {
+                        localStorage.setItem('fizai_avatar_v1', url);
+                        localStorage.setItem('fizai_avatar_uid', currentUser.uid);
+                    } catch (e) {}
+                    fizaiRefreshAvatarUI();
+                    openAvatarPicker();
+                    avatarPickerMessage('Фото загружено! Теперь его видят все пользователи.', false);
+                } catch (e) {
+                    avatarPickerMessage('Не удалось загрузить фото: ' + ((e && e.message) ? e.message : e), true);
+                } finally {
+                    setAvatarUploadBusy(false);
+                }
             }
+
+            function clearCustomAvatarChoice() { return clearAvatarChoice(); }
 
             window.updateAvatarUrlPreview = updateAvatarUrlPreview;
             window.setAvatarUrlChoice = setAvatarUrlChoice;
@@ -6152,6 +7863,9 @@ Interface language: English. The whole app is now in English, so always answer t
                 if (!el) return;
                 const all = (window.reviewsList || []).slice();
                 const myUid = currentUser ? currentUser.uid : '';
+                const players = (window.fizaiElo && typeof window.fizaiElo.getPlayers === 'function') ? window.fizaiElo.getPlayers() : [];
+                const avatarByUid = {};
+                players.forEach(function (p) { if (p && p.uid) avatarByUid[p.uid] = p.avatar || ''; });
                 let adminUnlocked = false;
                 try { adminUnlocked = !!currentUser && localStorage.getItem('fizai_admin_unlocked') === '1'; } catch (e) {}
                 if (!all.length) {
@@ -6162,12 +7876,11 @@ Interface language: English. The whole app is now in English, so always answer t
                 el.innerHTML = all.map(function (r) {
                     const stars = '★'.repeat(r.rating || 0) + '☆'.repeat(5 - (r.rating || 0));
                     const dateStr = r.date ? (function(){ try { return new Date(r.date).toLocaleDateString(); } catch(e){ return r.date; } })() : '';
-                    const initial = String(r.name || '?').trim().charAt(0).toUpperCase() || '?';
                     const isMine = !!(myUid && r.id === myUid);
                     const canDelete = isMine || adminUnlocked;
                     return `<div class="bg-dark-900/60 border border-dark-600 rounded-xl p-4">
                         <div class="flex items-center gap-3 mb-2">
-                            <div class="w-9 h-9 rounded-full bg-primary/20 text-primary-light flex items-center justify-center text-sm font-bold shrink-0">${escapeHtml(initial)}</div>
+                            ${fizaiAvatarHtml(avatarByUid[r.id] || '', r.name, 'w-9 h-9 rounded-full', 'text-sm')}
                             <div class="min-w-0 flex-1">
                                 <p class="text-sm font-medium text-gray-200 truncate">${escapeHtml(r.name || 'Аноним')}${isMine ? '<span class="ml-1.5 text-[10px] font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 rounded-md align-middle">Ваш отзыв</span>' : ''}</p>
                                 <p class="text-[11px] text-amber-400">${stars}</p>
@@ -6335,9 +8048,6 @@ Interface language: English. The whole app is now in English, so always answer t
                     <button onclick="signOutUser()" class="w-full px-4 py-3 rounded-xl bg-dark-700 hover:bg-dark-600 text-red-300 font-medium border border-dark-600 transition-all">
                         Выйти из аккаунта
                     </button>
-                    <button onclick="closeSettingsModal(); openAdminPanel();" class="w-full px-4 py-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 font-medium border border-amber-500/30 transition-all">
-                        <i class="fa-solid fa-shield-halved mr-2"></i>Войти в админ-панель
-                    </button>
                 </div>
             </div>
         </div>
@@ -6345,7 +8055,7 @@ Interface language: English. The whole app is now in English, so always answer t
 
     <!-- Модальное окно выбора аватарки -->
     <div id="avatar-modal" class="fixed inset-0 z-[110] items-center justify-center p-4 bg-black/70 backdrop-blur-sm" style="display:none" onclick="if (event.target === this) closeAvatarPicker();">
-        <div class="relative w-full max-w-md bg-dark-800 border border-dark-600 rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] overflow-y-auto">
+        <div class="relative w-full max-w-lg bg-dark-800 border border-dark-600 rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] overflow-y-auto">
             <button onclick="closeAvatarPicker()" title="Закрыть" aria-label="Закрыть"
                     class="absolute top-3 right-3 w-8 h-8 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-400 hover:text-white flex items-center justify-center transition-all z-10">
                 <i class="fa-solid fa-xmark"></i>
@@ -6355,15 +8065,58 @@ Interface language: English. The whole app is now in English, so always answer t
                     <div class="w-12 h-12 mx-auto rounded-2xl bg-primary/20 text-primary-light flex items-center justify-center text-xl mb-3">
                         <i class="fa-solid fa-camera"></i>
                     </div>
-                    <h3 class="text-xl font-bold text-white">Выберите аватарку</h3>
-                    <p class="text-xs text-gray-400 mt-1">Она появится в рейтинге и профиле</p>
+                    <h3 class="text-xl font-bold text-white">Ваша аватарка</h3>
+                    <p class="text-xs text-gray-400 mt-1">Выберите готовую, загрузите фото или вставьте ссылку — аватарку увидят все</p>
                 </div>
-                <div id="avatar-picker-grid" class="grid grid-cols-4 gap-3 mb-5"></div>
+
+                <div class="flex items-center gap-4 bg-dark-900/60 border border-dark-600 rounded-2xl p-4 mb-5">
+                    <div id="avatar-current-preview" class="w-16 h-16 rounded-full bg-primary/20 text-primary-light flex items-center justify-center text-2xl font-bold shrink-0">F</div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-[10px] text-gray-500 uppercase tracking-wider">Сейчас установлена</p>
+                        <p id="avatar-current-label" class="text-sm font-semibold text-gray-100 truncate">Стандартная</p>
+                        <p class="text-[11px] text-gray-500 mt-0.5">Видна в рейтинге, профиле и отзывах</p>
+                    </div>
+                </div>
+
+                <div class="mb-5">
+                    <div class="flex items-center justify-between mb-2">
+                        <p class="text-xs font-semibold text-gray-300 uppercase tracking-wider">Готовые аватарки</p>
+                        <span class="text-[10px] text-gray-500">12 вариантов</span>
+                    </div>
+                    <div id="avatar-picker-grid" class="grid grid-cols-5 sm:grid-cols-6 gap-2.5"></div>
+                </div>
+
+                <div class="mb-5">
+                    <p class="text-xs font-semibold text-gray-300 uppercase tracking-wider mb-2">Загрузить своё фото</p>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <input id="avatar-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" onchange="handleAvatarFile(event)">
+                        <button id="avatar-upload-btn" type="button" onclick="document.getElementById('avatar-file-input').click()"
+                                class="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-medium transition-all inline-flex items-center gap-2">
+                            <i class="fa-solid fa-cloud-arrow-up"></i><span id="avatar-upload-label">Выбрать фото</span>
+                        </button>
+                        <p class="text-[11px] text-gray-500 leading-snug">JPG, PNG, WebP или GIF. Фото автоматически сжимается до 256×256 и хранится на сервере FizAI.</p>
+                    </div>
+                </div>
+
+                <div class="mb-5">
+                    <p class="text-xs font-semibold text-gray-300 uppercase tracking-wider mb-2">Или ссылка на картинку</p>
+                    <div class="flex flex-wrap gap-2">
+                        <input id="avatar-url-input" type="url" maxlength="512" inputmode="url" autocomplete="off"
+                               oninput="updateAvatarUrlPreview()" onkeydown="if (event.key === 'Enter') { event.preventDefault(); setAvatarUrlChoice(); }"
+                               placeholder="https://example.com/avatar.jpg"
+                               class="flex-1 min-w-[180px] bg-dark-900 border border-dark-600 rounded-xl px-3 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-primary">
+                        <button type="button" onclick="setAvatarUrlChoice()" class="px-4 py-2.5 rounded-xl bg-dark-700 hover:bg-dark-600 text-gray-200 text-sm font-medium border border-dark-600 transition-all shrink-0">
+                            Применить
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-3 mt-3">
+                        <div id="avatar-url-preview" class="w-11 h-11 rounded-full bg-dark-900 border border-dark-600 text-xs text-gray-500 flex items-center justify-center overflow-hidden shrink-0">?</div>
+                        <p class="text-[11px] text-gray-500 leading-snug">Прямая ссылка http:// или https:// на изображение. Некоторые сайты могут запрещать показ картинок — тогда лучше загрузить фото.</p>
+                    </div>
+                </div>
+
                 <div id="avatar-picker-msg" class="hidden text-sm rounded-xl px-3 py-2 mb-3"></div>
-                <button onclick="clearAvatarChoice()" class="w-full px-4 py-2.5 rounded-xl bg-dark-700 hover:bg-dark-600 text-gray-300 text-sm font-medium border border-dark-600 transition-all">
-                    <i class="fa-solid fa-rotate-left mr-2"></i>Сбросить на стандартную
-                </button>
-                <button onclick="clearAvatarChoice()" class="w-full px-4 py-2.5 rounded-xl bg-dark-700 hover:bg-dark-600 text-gray-300 text-sm font-medium border border-dark-600 transition-all">
+                <button type="button" onclick="clearAvatarChoice()" class="w-full px-4 py-2.5 rounded-xl bg-dark-700 hover:bg-dark-600 text-gray-300 text-sm font-medium border border-dark-600 transition-all">
                     <i class="fa-solid fa-rotate-left mr-2"></i>Сбросить на стандартную
                 </button>
             </div>
@@ -6463,6 +8216,18 @@ Interface language: English. The whole app is now in English, so always answer t
                         <p class="text-[10px] text-gray-500 uppercase tracking-wider">Лучший</p>
                     </div>
                 </div>
+                <div class="mb-5 flex items-center justify-between gap-3 bg-dark-900/60 border border-dark-600 rounded-xl px-4 py-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-solid fa-medal"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-semibold text-gray-200">Достижения</p>
+                            <p id="profile-achievements-count" class="text-[11px] text-gray-500">0 из 12</p>
+                        </div>
+                    </div>
+                    <button onclick="closeProfileModal(); switchTab('rating');" class="shrink-0 text-xs bg-dark-700 hover:bg-dark-600 text-gray-200 px-3 py-1.5 rounded-lg border border-dark-600 transition-all">Смотреть</button>
+                </div>
                 <div class="mb-5">
                     <h4 class="text-sm font-semibold text-gray-200 mb-2">По классам</h4>
                     <div id="profile-by-grade" class="space-y-2 text-sm"></div>
@@ -6558,7 +8323,7 @@ Interface language: English. The whole app is now in English, so always answer t
                     <h3 class="text-lg font-bold text-white">Админ-панель</h3>
                     <p class="text-xs text-gray-400 mt-1">Введите пароль админ-панели</p>
                 </div>
-                <input id="admin-modal-password" type="password" class="w-full bg-dark-900 border border-dark-600 rounded-xl px-4 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-amber-400 mb-3" placeholder="Пароль">
+                <input id="admin-modal-password" type="password" autocomplete="off" onkeydown="if (event.key === 'Enter') { event.preventDefault(); submitAdminPassword(); }" class="w-full bg-dark-900 border border-dark-600 rounded-xl px-4 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-amber-400 mb-3" placeholder="Пароль">
                 <p id="admin-modal-msg" class="hidden text-sm text-red-300 mb-3"></p>
                 <button onclick="submitAdminPassword()" class="w-full px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-dark-900 font-medium transition-all">
                     Войти
@@ -6566,8 +8331,6 @@ Interface language: English. The whole app is now in English, so always answer t
             </div>
         </div>
     </div>
-    <script src="daily.js"></script>
-
     <!-- Баннер установки PWA -->
     <div id="pwa-install-banner" class="hidden fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-dark-800 border border-primary/40 rounded-2xl shadow-2xl px-4 py-3 flex items-center gap-3 max-w-sm">
         <div class="w-9 h-9 rounded-xl bg-primary/20 text-primary-light flex items-center justify-center shrink-0">
