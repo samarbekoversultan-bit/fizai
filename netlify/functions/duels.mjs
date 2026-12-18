@@ -8,11 +8,10 @@ const json = (body, status = 200) => Response.json(body, {
   status, headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }
 });
 
-// A stable public alias avoids exposing a student's email or full Google name.
+// The client matches a short prefix to the existing public FizAI player directory.
 export function identify(uid) {
   const id = createHash('sha256').update('fizai-duel:' + uid).digest('hex');
-  const names = ['Photon','Quark','Proton','Pulsar','Boson','Nova','Ion','Orbit','Atom','Vega','Helix','Lumen'];
-  return { id, name: names[parseInt(id.slice(0, 2), 16) % names.length] + ' ' + id.slice(2, 6).toUpperCase() };
+  return { id };
 }
 
 export default async function handler(request) {

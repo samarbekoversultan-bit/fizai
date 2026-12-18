@@ -83,6 +83,24 @@ test('every grade generates five distinct topics with four unique choices', () =
   }
 });
 
+test('public profile references follow verified players through queue, match, results and rankings', async () => {
+  const {ask,store,search} = fixture();
+  const aRef=a.id.slice(0,24), bRef=b.id.slice(0,24);
+  const waiting=await ask(a,'search',{grade:9,ref:bRef,name:'fake',avatar:'fox'});
+  assert.equal(waiting.me.ref,aRef);
+  Object.assign(store.db.players[a.id],{wins:10,name:'Vega 4D5C'});
+  const {game}=await search(b);
+  assert.equal(game.opponent.ref,aRef);
+  assert.equal(game.opponent.name,undefined);
+  assert.equal(game.opponent.avatar,undefined);
+  assert.equal((await ask(a)).game.opponent.ref,bRef);
+  const result=await ask(b,'forfeit',{game:game.id});
+  assert.equal(result.game.opponent.ref,aRef);
+  const board=await ask(b,'dismiss',{game:game.id});
+  assert.equal(board.top[0].ref,aRef);
+  assert.ok(!JSON.stringify([game,result,board]).includes('Vega 4D5C'));
+});
+
 test('concurrent search creates one game, identical problems, no answers, no leaked IDs', async () => {
   const { ask, advance, search, store } = fixture();
   await Promise.all([search(a),search(b)]);
@@ -184,7 +202,7 @@ test('legacy players keep ranked history and old match snapshots cannot expose p
   const lobby=await ask(b,'dismiss',{game:game.id});
   assert.equal(lobby.position,0);
   assert.equal(lobby.top.length,1);
-  assert.equal(lobby.top[0].name,a.name);
+  assert.equal(lobby.top[0].ref,a.id.slice(0,24));
 });
 
 test('class and Elo constraints, expanding search, heartbeat, cancellation and stale slots', async () => {
@@ -290,6 +308,8 @@ test('real Netlify Blobs emulator and signed local Firebase fixtures, isolated f
   assert.ok(first.body.waiting);
   const second = await send('bob',{action:'search',grade:7});
   assert.ok(second.body.game.ranked);
+  assert.equal(second.body.game.opponent.ref,first.body.me.ref);
+  assert.notEqual(second.body.me.ref,first.body.me.ref);
   const third = await send('alice',{action:'forfeit',game:second.body.game.id});
   assert.equal(third.body.me.elo,undefined);
   assert.equal(third.body.me.placements,1);

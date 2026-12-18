@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fizai-v7-placements';
+const CACHE_NAME = 'fizai-v8-duel-profiles';
 const PRECACHE = ['/', '/index.html', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/quiz-extra.js', '/duels.js', '/duels.css'];
 
 self.addEventListener('install', function (event) {

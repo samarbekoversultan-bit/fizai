@@ -4188,14 +4188,14 @@
         function fizaiAvatarHtml(value, name, sizeClasses, textClasses) {
             const base = (sizeClasses || 'w-9 h-9 rounded-full') + ' flex items-center justify-center shrink-0';
             const textCls = textClasses || 'text-lg';
-            const initial = String(name == null ? '' : name).trim().charAt(0).toUpperCase() || 'И';
+            const initial = Array.from(String(name ?? '').trim())[0]?.toUpperCase() || 'И';
             const safeInitial = escapeHtml(initial);
             const spec = fizaiAvatarSpec(value);
             if (spec && spec.type === 'preset') {
                 return `<div class="${base} ${textCls}" style="background:${spec.bg}">${spec.emoji}</div>`;
             }
             if (spec && spec.type === 'image') {
-                return `<div class="${base} ${textCls} relative overflow-hidden bg-dark-700 text-primary-light font-bold" data-avatar-initial="${safeInitial}"><img src="${escapeHtml(spec.url)}" alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.textContent=this.parentElement.getAttribute('data-avatar-initial');"></div>`;
+                return `<div class="${base} ${textCls} relative overflow-hidden bg-dark-700 text-primary-light font-bold" data-avatar-initial="${safeInitial}"><img src="${escapeHtml(spec.url)}" alt="" loading="lazy" referrerpolicy="no-referrer" class="absolute inset-0 w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.textContent=this.parentElement.getAttribute('data-avatar-initial');"></div>`;
             }
             return `<div class="${base} ${textCls} bg-primary/20 text-primary-light font-bold">${safeInitial}</div>`;
         }
@@ -5930,6 +5930,7 @@ Interface language: English. The whole app is now in English, so always answer t
                 eloLoaded = true;
             }
             function notifyElo() {
+                window.fizaiDuels?.profilesChanged();
                 if (typeof window.renderLeaderboard === 'function') window.renderLeaderboard();
                 if (typeof window.renderPlayerProfile === 'function') window.renderPlayerProfile();
                 if (typeof window.renderReviews === 'function') window.renderReviews();

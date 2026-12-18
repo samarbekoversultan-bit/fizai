@@ -17,14 +17,14 @@ const READY_MS = 5_000;
 const LEASE_MS = 18_000;
 const RETAIN_MS = 15 * 60_000;
 const initial = () => ({ players: {}, queue: {}, games: {}, last: {} });
-const blank = name => ({ name, elo: 1000, wins: 0, losses: 0, draws: 0 });
+const blank = () => ({ elo: 1000, wins: 0, losses: 0, draws: 0 });
 const PLACEMENTS = 10;
 // Ranked counters already exclude friendlies and void games, including legacy records.
 const played = p => p.wins + p.losses + p.draws;
 const placed = p => played(p) >= PLACEMENTS;
-function profile(p) {
-  const { name, wins, losses, draws } = p;
-  const stats = { name, wins, losses, draws, placements: Math.min(played(p), PLACEMENTS) };
+function profile(p, id) {
+  const { wins, losses, draws } = p;
+  const stats = { ref: id.slice(0,24), wins, losses, draws, placements: Math.min(played(p), PLACEMENTS) };
   return placed(p) ? { ...stats, elo: p.elo, level: level(p.elo) } : stats;
 }
 const waitingRange = (item, now) => 150 + Math.floor((now - item.since) / 10_000) * 100;
@@ -72,7 +72,7 @@ function start(db, uid, peer, now) {
   const game = {
     id: randomUUID(), ids, grade: slot.grade, ranked: !slot.code,
     start, end: start + ROUND_MS, choices: [[], []],
-    players: ids.map(id => profile(db.players[id])),
+    players: ids.map(id => profile(db.players[id], id)),
     questions: makeRound(slot.grade)
   };
   db.games[game.id] = game;
@@ -96,8 +96,8 @@ function pair(db, uid, now) {
 
 function snapshot(db, user, game, now, error) {
   const uid = user.id;
-  const me = db.players[uid] || blank(user.name);
-  const view = { now, me: profile(me), placementTotal: PLACEMENTS, levels: LEVELS, error };
+  const me = db.players[uid] || blank();
+  const view = { now, me: profile(me, uid), placementTotal: PLACEMENTS, levels: LEVELS, error };
   const slot = db.queue[uid];
   if (slot) {
     view.waiting = { ...slot, range: waitingRange(slot, now) };
@@ -109,7 +109,7 @@ function snapshot(db, user, game, now, error) {
       .sort(([a,x],[b,y]) => y.elo - x.elo || y.wins - x.wins || a.localeCompare(b));
     view.position = ranks.findIndex(([key]) => key === uid) + 1;
     view.me.challenger = view.me.level === 10 && view.position > 0 && view.position <= 1000;
-    view.top = ranks.slice(0, 10).map(([key, p]) => ({ ...profile(p), self: key === uid, challenger: level(p.elo) === 10 }));
+    view.top = ranks.slice(0, 10).map(([key, p]) => ({ ...profile(p, key), self: key === uid, challenger: level(p.elo) === 10 }));
     return view;
   }
   const i = game.ids.indexOf(uid);
@@ -117,7 +117,7 @@ function snapshot(db, user, game, now, error) {
   const count = game.choices[i].length;
   const info = view.game = {
     id: game.id, start: game.start, end: game.end, grade: game.grade, ranked: game.ranked,
-    opponent: profile(game.players[j]), count, theirs: game.choices[j].length, total: game.questions.length
+    opponent: profile(game.players[j], game.ids[j]), count, theirs: game.choices[j].length, total: game.questions.length
   };
   if (game.done) {
     const { winner, delta, quitter, empty, points } = game.done;
@@ -181,8 +181,7 @@ export function play(db, user, cmd, now) {
     if (!host) return reply('code');
   } else if (!Number.isInteger(cmd.grade) || cmd.grade < 7 || cmd.grade > 11) return reply('grade');
 
-  const player = db.players[uid] ??= blank(user.name);
-  player.name = user.name;
+  db.players[uid] ??= blank();
   if (host) game = start(db, uid, host, now);
   else {
     let code = null;

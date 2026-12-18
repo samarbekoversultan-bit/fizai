@@ -29,6 +29,57 @@
   const total = () => data?.placementTotal ?? 10;
   const progress = () => (data?.me.placements ?? 0) + ' / ' + total();
   const ranked = p => Number.isFinite(p?.elo) && !!p.level;
+
+  // Reuse the public profile directory already loaded by FizAI. No extra reads
+  // during polling and no copies of names or photos in the match history.
+  const refs = new Map();
+  let directory = new Map(), revision = 0;
+  async function playerRef(uid) {
+    const bytes = new TextEncoder().encode('fizai-duel:' + uid);
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(digest,0,12), n => n.toString(16).padStart(2,'0')).join('');
+  }
+
+  async function profilesChanged() {
+    if (!active() || !window.fizaiElo?.getPlayers || !window.crypto?.subtle) return;
+    const version = ++revision;
+    const players = window.fizaiElo.getPlayers();
+    try {
+      const entries = await Promise.all(players.map(async p => {
+        if (!refs.has(p.uid)) refs.set(p.uid, playerRef(p.uid));
+        return [await refs.get(p.uid), {name:p.name, avatar:p.avatar}];
+      }));
+      if (version !== revision) return;
+      directory = new Map(entries);
+      paintProfiles();
+    } catch {
+      refs.clear();
+    }
+  }
+
+  const face = p => `<div class="d-face" data-face="${esc(p.ref)}"></div>`;
+  const nickname = p => `<bdi class="d-nick" data-nick="${esc(p.ref)}"></bdi>`;
+  function paintProfiles() {
+    if (!data || !active()) return;
+    for (const el of stage.querySelectorAll('[data-nick],[data-face]')) {
+      const ref = el.dataset.nick || el.dataset.face;
+      const mine = ref === data.me.ref;
+      const player = mine ? window.fizaiElo?.getMe?.() : directory.get(ref);
+      const label = (mine && user()?.displayName) || player?.name;
+      const name = label?.trim() || (mine ? t('Ты','You','Сен') : t('Игрок','Player','Ойыншы'));
+      if (el.hasAttribute('data-nick')) {
+        el.textContent = name;
+        el.title = name;
+      } else {
+        const avatar = player?.avatar || '';
+        const key = JSON.stringify([name,avatar]);
+        if (el.profileKey === key) continue;
+        el.profileKey = key;
+        el.innerHTML = window.fizaiAvatarHtml(avatar, name, 'd-photo rounded-full', 'd-photo-text');
+      }
+    }
+  }
+
   function rankHeader() {
     const p = data?.me;
     const levels = data?.levels || startLevels;
@@ -36,8 +87,7 @@
     const {elo, level} = p || {};
     const min = levels[level-1], next = levels[level];
     const pct = !ready ? (p?.placements ?? 0)*100/total() : next ? (elo-min)*100/(next-min) : 100;
-    const summary = (p ? esc(p.name) + ' · ' : '') +
-      (ready ? t('Рейтинг дуэлей','Duel rating','Дуэль рейтингі') : calibration());
+    const summary = ready ? t('Рейтинг дуэлей','Duel rating','Дуэль рейтингі') : calibration();
     return `<header class="d-rank">
       <div class="d-orbit" aria-hidden="true" style="--rank:${ready ? paint(level) : '#68edf5'}">
         <svg viewBox="0 0 196 155" fill="none" aria-hidden="true">
@@ -51,10 +101,11 @@
           <circle cx="98" cy="77" r="47" stroke="#2f3859" stroke-width="6" fill="#10182b"/>
           <circle cx="98" cy="77" r="47" stroke="var(--rank)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${pct} 100" pathLength="100" transform="rotate(-90 98 77)"/>
         </svg>
-        <span>${ready ? `${level}<small>${t('УРОВЕНЬ','LEVEL','ДЕҢГЕЙ')}</small>` : '?'}</span>
+        ${p ? face(p) : '<span>?</span>'}
       </div>
       <div class="d-intro">
-        <div class="d-kicker">${summary}</div>
+        ${p ? nickname(p) : ''}
+        <div class="d-kicker">${summary}${ready ? ' · ' + lvl(level) : ''}</div>
         <h2>${ready ? `${elo} <small>ELO</small>` : `${progress()} <small>${t('матчей','matches','матч')}</small>`}</h2>
         <div class="d-meter ${ready ? '' : 'd-placements'}"><i style="width:${pct}%"></i></div>
         <div>${!ready ? t('Сыграй 10 дуэлей на рейтинг, чтобы узнать свой ELO.','Complete 10 ranked duels to get your rating.','Рейтинг 10 рейтингтік дуэльден кейін беріледі.') :
@@ -109,7 +160,7 @@
     </details>
     ${data ? `<section class="d-panel d-board"><h3>${t('Лидеры дуэлей','Duel leaders','Дуэль көшбасшылары')}</h3>
       ${data.top.length ? data.top.map((p,i)=>`<div class="d-line ${p.self?'d-self':''}">
-        <span>${i+1}</span>${badge(p.level)} <strong>${p.challenger?'★ ':''}${esc(p.name)}</strong><b>${p.elo} ELO</b></div>`).join('') :
+        <span>${i+1}</span>${face(p)} <strong>${p.challenger?'★ ':''}${nickname(p)}</strong>${badge(p.level)}<b>${p.elo} ELO</b></div>`).join('') :
         `<p>${t('Здесь появятся игроки, прошедшие калибровку.','Players appear here after placement.','Мұнда калибрлеуден өткен ойыншылар көрінеді.')}</p>`}
     </section>` : ''}`;
   }
@@ -131,8 +182,8 @@
 
   const gameType = g => g.ranked ? t('Рейтинговая дуэль','Ranked duel','Рейтингтік дуэль') : t('Игра с другом','Friendly duel','Достық дуэлі');
   const participant = (p, n) => `<div class="d-player">
-    ${ranked(p) ? badge(p.level) : '<span class="d-level" style="--rank:#a6b4d5">?</span>'}
-    <div><b>${esc(p.name)}</b><small>${ranked(p) ? p.elo + ' ELO' : calibration()}</small></div><strong>${n}/5</strong></div>`;
+    <div class="d-portrait">${face(p)}${ranked(p) ? badge(p.level) : ''}</div>
+    <div>${nickname(p)}<small>${ranked(p) ? p.elo + ' ELO' : calibration()}</small></div><strong>${n}/5</strong></div>`;
   function match(g) {
     const q = g.question;
     const header = `<div class="d-line d-game-info"><b>${gameType(g)} · ${gradeText(g.grade)}</b><strong id="d-clock" role="timer"></strong></div>
@@ -177,7 +228,7 @@
       <div class="d-kicker">${gameType(g)} · ${gradeText(g.grade)}</div>
       <h2>${title[r.status]}</h2>
       <div class="d-score">${r.mine} <span>:</span> ${r.theirs}</div>
-      <p>${esc(data.me.name)} · ${esc(g.opponent.name)}</p>
+      <div class="d-finalists">${[data.me,g.opponent].map(p => `<div>${face(p)}${nickname(p)}</div>`).join('')}</div>
       ${r.quit ? `<p>${r.status==='win'?t('Соперник сдался','Your opponent resigned','Қарсылас берілді'):t('Ты сдался','You resigned','Сен берілдің')}</p>` : ''}
       ${ratingResult(g)}
       ${button('dismiss',t('К дуэлям','Back to duels','Дуэльдерге оралу'),'d-primary')}
@@ -215,6 +266,7 @@
     const key = g ? [g.id, g.count, !!g.question, !!g.result, confirmQuit].join('/') : w?.id || 'lobby';
     if (stamp !== key || force) {
       stage.innerHTML = g ? (g.result ? result(g) : match(g)) : w ? waiting(w) : lobby();
+      paintProfiles();
       if (stamp !== key) root.parentElement.scrollTop = 0;
       stamp = key;
     }
@@ -333,6 +385,7 @@
   });
 
   function enter() {
+    profilesChanged();
     clearInterval(ticker);
     ticker = setInterval(clock, 250);
     confirmQuit = false;
@@ -340,6 +393,7 @@
     if (user()) request('state');
   }
   window.fizaiDuels = {
+    profilesChanged,
     navigate(tabId, previous) {
       if (tabId === 'duels') {
         if (!inviteCode()) history.replaceState(null, '', '#duels');
@@ -354,6 +408,8 @@
     },
     translate() { render(true); },
     authChanged() {
+      revision++;
+      directory.clear();
       data = pending = null;
       clearTimeout(timer);
       notice.textContent = '';

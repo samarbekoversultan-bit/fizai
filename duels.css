@@ -53,8 +53,13 @@ html.light #view-duels {
 .d-orbit {flex:0 0 23%;max-width:186px;position:relative;color:#91a0ff}
 .d-orbit svg {width:100%;display:block}
 .d-orbit span {position:absolute;inset:0;display:grid;align-content:center;justify-items:center;font-size:clamp(26px,4vw,42px);color:var(--rank);line-height:1.1;font-weight:800}
-.d-orbit small {font-size:9px;letter-spacing:.1em;color:#c1cde0}
-.d-intro {flex:1;max-width:310px;font-size:13px;color:#c7d2ea}
+.d-face {width:40px;aspect-ratio:1;flex:none;border-radius:50%;background:#242e4b;color:#dde3ff}
+.d-face .d-photo {width:100%;height:100%;display:grid;place-items:center;border-radius:50%;font-size:20px;line-height:1;color:inherit}
+.d-nick {display:block;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:700}
+.d-orbit .d-face {position:absolute;top:49.68%;left:50%;transform:translate(-50%,-50%);width:44%}
+.d-orbit .d-photo {font-size:clamp(17px,5vw,34px)}
+.d-intro {flex:1;min-width:0;max-width:310px;font-size:13px;color:#c7d2ea}
+.d-intro .d-nick {color:#fff;font-size:16px;margin-bottom:2px}
 .d-intro .d-kicker {color:#c1c9ff}
 #duel-stage .d-intro h2 {font-size:clamp(32px,4vw,46px);font-weight:750;color:white;margin-top:4px}
 .d-intro h2 small {font-size:16px;color:#b2bbda;font-weight:600;letter-spacing:.04em}
@@ -101,7 +106,10 @@ html.light #view-duels {
 .d-board h3,.d-review h3 {margin-bottom:16px}
 .d-board .d-line,.d-review>div {border-top:1px solid var(--line);padding:14px 0}
 .d-board .d-line>span:first-child {width:1.5em;color:var(--muted);text-align:center}
-.d-board .d-line b {margin-left:auto}
+.d-board .d-line strong {display:flex;gap:4px;align-items:center;flex:1}
+.d-board .d-line>b {min-width:5.6em;text-align:right}
+.d-board .d-face {width:34px}
+.d-board .d-photo {font-size:16px}
 .d-self {color:var(--cyan)}
 .d-center {display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center;padding:46px 26px;background:radial-gradient(ellipse at center top,#665ded1f,transparent 72%),var(--bg)}
 .d-center p {max-width:400px}
@@ -117,6 +125,14 @@ html.light #view-duels {
 .d-pair {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:20px}
 .d-pair>span {font-weight:800;font-style:italic;color:var(--muted)}
 .d-player {display:flex;align-items:center;gap:10px}
+.d-portrait {position:relative;flex:none}
+.d-portrait .d-face {width:46px;box-shadow:0 0 0 2px var(--cyan)}
+.d-player:last-child .d-face {box-shadow:0 0 0 2px var(--violet)}
+.d-portrait .d-level {position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;font-size:10px}
+.d-player .d-nick {font-size:16px}
+.d-finalists {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,440px);gap:16px}
+.d-finalists>div {min-width:0}
+.d-finalists .d-face {margin:0 auto 6px}
 .d-player small {display:block;color:var(--muted)}
 .d-player strong {color:var(--cyan);margin-left:auto;font-size:20px}
 .d-player:last-child strong {color:var(--violet)}
@@ -137,7 +153,6 @@ html.light #view-duels {
   .d-panel {padding:18px}
   .d-rank {flex-wrap:wrap;justify-content:center}
   .d-stats {gap:12px 16px}
-  .d-orbit small {display:none}
   .d-modes,.d-pair {gap:12px}
 }
 @media(max-width:680px),(min-width:768px) and (max-width:940px){
@@ -158,9 +173,13 @@ html.light #view-duels {
   #duel-stage h3 {font-size:18px}
   .d-modes article p {padding:0}
   .d-pair {padding:13px 10px;gap:6px}
-  .d-player {display:grid;grid-template-columns:auto 1fr;gap:4px 8px;font-size:12px}
+  .d-player {display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;font-size:13px}
   .d-player strong {font-size:15px;margin:0;grid-column:1/-1;text-align:center}
-  .d-player .d-level {width:25px;height:25px}
+  .d-portrait .d-face {width:34px}
+  .d-portrait .d-photo {font-size:17px}
+  .d-portrait .d-level {width:17px;height:17px;font-size:9px;border-width:1px}
+  .d-player .d-nick {font-size:13px}
+  .d-intro .d-nick {font-size:14px}
   .d-options {gap:8px}
   .d-option {min-height:56px;padding:8px;gap:7px;font-size:15px}
   .d-option span {width:23px;height:26px;font-size:12px}
@@ -195,8 +214,11 @@ html.light #view-duels {
   main>header>div {gap:5px}
   .d-rank {padding:12px 10px}
   .d-orbit {flex-basis:28%}
-  .d-player .d-level {display:none}
-  .d-player {grid-template-columns:minmax(0,1fr);text-align:center}
+  .d-portrait .d-face {width:29px}
+  .d-player .d-nick {font-size:12px}
+  .d-player small {font-size:10px}
+  .d-board .d-line {gap:5px}
+  .d-board .d-level {width:26px;height:26px}
   .d-grade span {font-size:11px}
   .d-option {font-size:14px;gap:5px}
   .d-option span {width:20px}
