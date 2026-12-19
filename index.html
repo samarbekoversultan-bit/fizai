@@ -5542,6 +5542,7 @@ Interface language: English. The whole app is now in English, so always answer t
                     </svg>
                     <span>Продолжить с Google</span>
                 </button>
+                <p id="google-avatar-info" class="mt-2 text-center text-xs text-gray-400">Если вы ещё не выбирали аватарку, фото Google станет видно всем игрокам. Его можно сменить или убрать в профиле.</p>
 
                 <div id="auth-divider" class="flex items-center gap-3 my-5">
                     <span class="flex-1 h-px bg-dark-600"></span>
@@ -5815,24 +5816,61 @@ Interface language: English. The whole app is now in English, so always answer t
                 const i1 = String(key).indexOf('~');
                 if (i1 === -1) return null;
                 const type = key.slice(0, i1);
-                if (type !== 'lb' && type !== 'lbt' && type !== 'pr' && type !== 'pd' && type !== 'av' && type !== 'rv') return null;
+                if (type !== 'lb' && type !== 'lbt' && type !== 'pr' && type !== 'pd' && type !== 'av' && type !== 'ga' && type !== 'rv') return null;
                 const rest = key.slice(i1 + 1);
                 const i2 = rest.indexOf('~');
                 if (i2 <= 0 || i2 >= rest.length - 1) return null;
                 return { type: type, uid: rest.slice(0, i2), nameB64: rest.slice(i2 + 1) };
             }
-            function readAvatarFromData(data, uid) {
-                let id = '', at = -1;
-                Object.keys(data || {}).forEach(function (key) {
+            // 'av' is an explicit choice, including a reset to initials. 'ga' follows Google.
+            function avatarRecords(data, uid) {
+                const keys = [];
+                let manual, google;
+                for (const key of Object.keys(data)) {
                     const m = parseEloKey(key);
-                    if (!m || m.uid !== uid || m.type !== 'av') return;
-                    const value = Number(data[key]) || 0;
-                    if (value >= at) {
-                        id = b64urlDecodeRaw(m.nameB64);
-                        at = value;
-                    }
+                    if (!m || m.uid !== uid || (m.type !== 'av' && m.type !== 'ga')) continue;
+                    keys.push(key);
+                    const entry = { at: Number(data[key]) || 0, encoded: m.nameB64 };
+                    if (m.type === 'av') {
+                        if (!manual || entry.at >= manual.at) manual = entry;
+                    } else if (!google || entry.at >= google.at) google = entry;
+                }
+                const active = manual || google;
+                return { keys, manual, value: active ? fizaiAvatarNormalize(b64urlDecodeRaw(active.encoded)) : '' };
+            }
+            function readAvatarFromData(data, uid) {
+                return avatarRecords(data, uid).value;
+            }
+            function googlePhoto(user) {
+                const google = user?.providerData?.find(p => p.providerId === 'google.com');
+                if (!google) return '';
+                const url = fizaiAvatarNormalize(google.photoURL || user.photoURL);
+                return /^https:\/\/lh\d+\.googleusercontent\.com\//i.test(url) ? url : '';
+            }
+            async function writeAvatar(uid, avatar, mode = 'manual') {
+                if (!uid) throw new Error('Игрок не найден');
+                const directory = db.ref('stats/online');
+                const data = (await directory.once('value')).val() || {};
+                const previous = avatarRecords(data, uid);
+                if (mode !== 'manual' && auth.currentUser?.uid !== uid) return;
+                if (mode === 'auto' && previous.manual) return;
+                const type = mode === 'manual' ? 'av' : 'ga';
+                // Change only this user's avatar keys, in one realtime update.
+                const changes = Object.fromEntries(previous.keys.map(k => [k, null]));
+                if (avatar || type === 'av') {
+                    const key = eloNodeKey(type, uid, b64urlEncode(avatar || 'initials'));
+                    if (previous.keys.length === 1 && previous.keys[0] === key) return { uid, avatar };
+                    changes[key] = Date.now() / 1000;
+                } else if (!previous.keys.length) return;
+                await directory.update(changes);
+                return { uid, avatar };
+            }
+            function syncGooglePhoto(user) {
+                if (!user?.providerData?.some(p => p.providerId === 'google.com')) return;
+                const photo = googlePhoto(user);
+                writeAvatar(user.uid, photo, 'auto').catch(() => {
+                    if (currentUser?.uid === user.uid) toast('Не удалось сохранить фото Google. Повторите в настройках аватарки.', 'error');
                 });
-                return fizaiAvatarNormalize(id);
             }
             function readPrivilegeFromData(data, uid) {
                 let title = '', desc = '', titleAt = -1, descAt = -1;
@@ -6008,7 +6046,7 @@ Interface language: English. The whole app is now in English, so always answer t
                                     best: best ? best.best : 0,
                                     updatedAt: updatedAt,
                                     privilege: readPrivilegeFromData(data, uid),
-                                    avatar: readAvatarFromData(data, uid)
+                                    avatar: eloPlayers.find(p => p.uid === uid)?.avatar ?? readAvatarFromData(data, uid)
                                 };
                                 mergeEloPlayer(player);
                                 notifyElo();
@@ -6203,94 +6241,18 @@ Interface language: English. The whole app is now in English, so always answer t
                         return { uid: uid };
                     });
                 },
-                setAvatar: function (uid, avatarId) {
-                    uid = String(uid || '');
+                async setAvatar(uid, avatarId) {
                     const preset = fizaiAvatarPreset(avatarId);
-                    if (!uid) return Promise.reject(new Error('Игрок не найден'));
-                    if (!preset) return Promise.reject(new Error('Неизвестная аватарка'));
-                    return db.ref('stats/online').once('value').then(function (snap) {
-                        const data = snap.val() || {};
-                        const removals = [];
-                        Object.keys(data).forEach(function (key) {
-                            const m = parseEloKey(key);
-                            if (m && m.uid === uid && m.type === 'av') {
-                                removals.push(db.ref('stats/online/' + key).remove().catch(function () {}));
-                            }
-                        });
-                        return Promise.all(removals).then(function () {
-                            return eloRef('av', uid, b64urlEncode(preset.id)).set(Date.now() / 1000);
-                        });
-                    }).then(function () {
-                        const i = eloPlayers.findIndex(function (p) { return p.uid === uid; });
-                        if (i !== -1) eloPlayers[i].avatar = preset.id;
-                        if (currentUser && currentUser.uid === uid) {
-                            try {
-                                localStorage.setItem('fizai_avatar_v1', preset.id);
-                                localStorage.setItem('fizai_avatar_uid', uid);
-                            } catch (e) {}
-                            if (typeof window.fizaiRefreshAvatarUI === 'function') window.fizaiRefreshAvatarUI();
-                        }
-                        notifyElo();
-                        return { uid: uid, avatar: preset.id };
-                    });
+                    if (!preset) throw new Error('Неизвестная аватарка');
+                    return writeAvatar(uid, preset.id);
                 },
-                setAvatarUrl: function (uid, url) {
-                    uid = String(uid || '');
+                async setAvatarUrl(uid, url) {
                     const safeUrl = fizaiAvatarNormalize(url);
-                    if (!uid) return Promise.reject(new Error('Игрок не найден'));
-                    if (!fizaiAvatarIsImageValue(safeUrl)) return Promise.reject(new Error('Введите ссылку http:// или https:// длиной до 512 символов'));
-                    return db.ref('stats/online').once('value').then(function (snap) {
-                        const data = snap.val() || {};
-                        const removals = [];
-                        Object.keys(data).forEach(function (key) {
-                            const m = parseEloKey(key);
-                            if (m && m.uid === uid && m.type === 'av') {
-                                removals.push(db.ref('stats/online/' + key).remove().catch(function () {}));
-                            }
-                        });
-                        return Promise.all(removals).then(function () {
-                            return eloRef('av', uid, b64urlEncode(safeUrl)).set(Date.now() / 1000);
-                        });
-                    }).then(function () {
-                        const i = eloPlayers.findIndex(function (p) { return p.uid === uid; });
-                        if (i !== -1) eloPlayers[i].avatar = safeUrl;
-                        if (currentUser && currentUser.uid === uid) {
-                            try {
-                                localStorage.setItem('fizai_avatar_v1', safeUrl);
-                                localStorage.setItem('fizai_avatar_uid', uid);
-                            } catch (e) {}
-                            if (typeof window.fizaiRefreshAvatarUI === 'function') window.fizaiRefreshAvatarUI();
-                        }
-                        notifyElo();
-                        return { uid: uid, avatar: safeUrl };
-                    });
+                    if (!fizaiAvatarIsImageValue(safeUrl)) throw new Error('Введите ссылку http:// или https:// длиной до 512 символов');
+                    return writeAvatar(uid, safeUrl);
                 },
-                clearAvatar: function (uid) {
-                    uid = String(uid || '');
-                    if (!uid) return Promise.reject(new Error('Игрок не найден'));
-                    return db.ref('stats/online').once('value').then(function (snap) {
-                        const data = snap.val() || {};
-                        const removals = [];
-                        Object.keys(data).forEach(function (key) {
-                            const m = parseEloKey(key);
-                            if (m && m.uid === uid && m.type === 'av') {
-                                removals.push(db.ref('stats/online/' + key).remove().catch(function () {}));
-                            }
-                        });
-                        return Promise.all(removals);
-                    }).then(function () {
-                        const i = eloPlayers.findIndex(function (p) { return p.uid === uid; });
-                        if (i !== -1) eloPlayers[i].avatar = '';
-                        if (currentUser && currentUser.uid === uid) {
-                            try {
-                                localStorage.removeItem('fizai_avatar_v1');
-                                localStorage.removeItem('fizai_avatar_uid');
-                            } catch (e) {}
-                            if (typeof window.fizaiRefreshAvatarUI === 'function') window.fizaiRefreshAvatarUI();
-                        }
-                        notifyElo();
-                        return { uid: uid };
-                    });
+                clearAvatar(uid) {
+                    return writeAvatar(uid, '');
                 },
                 setPrivilege: function (uid, title, desc) {
                     uid = String(uid || '');
@@ -6438,35 +6400,19 @@ Interface language: English. The whole app is now in English, so always answer t
             }
 
             function fizaiMyAvatarId() {
-                let id = '';
-                let storedUid = '';
+                if (!currentUser) return '';
+                const me = window.fizaiElo?.getMe();
+                if (me) return fizaiAvatarNormalize(me.avatar);
                 try {
-                    id = localStorage.getItem('fizai_avatar_v1') || '';
-                    storedUid = localStorage.getItem('fizai_avatar_uid') || '';
+                    if (localStorage.getItem('fizai_avatar_uid') === currentUser.uid) {
+                        return fizaiAvatarNormalize(localStorage.getItem('fizai_avatar_v1'));
+                    }
                 } catch (e) {}
-                const myUid = currentUser ? currentUser.uid : ((window.fizaiElo && typeof window.fizaiElo.getUid === 'function') ? window.fizaiElo.getUid() : '');
-                if (myUid && storedUid && storedUid !== myUid) id = '';
-                id = fizaiAvatarNormalize(id);
-                // fall back to ELO shared avatar
-                if (!id && window.fizaiElo && typeof window.fizaiElo.getMe === 'function') {
-                    const me = window.fizaiElo.getMe();
-                    if (me && me.avatar) id = fizaiAvatarNormalize(me.avatar);
-                }
-                return id;
+                return '';
             }
 
             function setAvatar(el, user) {
-                if (!el) return;
-                const name = displayName(user) || '?';
-                let avatar = '';
-                if (user) {
-                    avatar = fizaiMyAvatarId();
-                    if (!avatar && user.photoURL) {
-                        const photo = fizaiAvatarNormalize(user.photoURL);
-                        if (fizaiAvatarIsImageValue(photo)) avatar = photo;
-                    }
-                }
-                fizaiPaintAvatar(el, avatar, name);
+                fizaiPaintAvatar(el, user ? fizaiMyAvatarId() : '', displayName(user) || '?');
             }
 
 
@@ -6621,6 +6567,7 @@ Interface language: English. The whole app is now in English, so always answer t
                 showBlock($('auth-name-field'), isRegister, 'block');
                 showBlock($('auth-password-field'), !isReset, 'block');
                 showBlock($('auth-google-btn'), !isReset, 'flex');
+                showBlock($('google-avatar-info'), !isReset, 'block');
                 showBlock($('auth-divider'), !isReset, 'flex');
                 showBlock($('auth-forgot'), authMode === 'login');
 
@@ -6767,7 +6714,8 @@ Interface language: English. The whole app is now in English, so always answer t
                 const provider = new firebase.auth.GoogleAuthProvider();
                 provider.setCustomParameters({ prompt: 'select_account' });
                 try {
-                    await auth.signInWithPopup(provider);
+                    const result = await auth.signInWithPopup(provider);
+                    syncGooglePhoto(result.user);
                     closeAuthModal();
                 } catch (err) {
                     const code = (err && err.code) ? err.code : '';
@@ -7281,7 +7229,10 @@ Interface language: English. The whole app is now in English, so always answer t
 
             // Возврат после входа через redirect (если popup был заблокирован)
             auth.getRedirectResult().then(function (result) {
-                if (result && result.user) closeAuthModal();
+                if (result && result.user) {
+                    syncGooglePhoto(result.user);
+                    closeAuthModal();
+                }
             }).catch(function (err) {
                 const code = (err && err.code) ? err.code : '';
                 if (code && code !== 'auth/no-auth-event') {
@@ -7538,6 +7489,12 @@ Interface language: English. The whole app is now in English, so always answer t
                 const msg = $('avatar-picker-msg');
                 if (msg) { msg.classList.add('hidden'); msg.textContent = ''; }
                 const current = fizaiMyAvatarId();
+                const google = googlePhoto(currentUser);
+                const useGoogle = $('avatar-use-google');
+                if (useGoogle) {
+                    useGoogle.hidden = !google;
+                    useGoogle.disabled = false;
+                }
                 if (grid) {
                     grid.innerHTML = FIZAI_AVATARS.map(function (a) {
                         const active = a.id === current;
@@ -7555,6 +7512,7 @@ Interface language: English. The whole app is now in English, so always answer t
                 if (label) {
                     const preset = fizaiAvatarPreset(current);
                     if (preset) label.textContent = 'Готовая аватарка ' + preset.emoji;
+                    else if (google && current === google) label.textContent = 'Фото из Google';
                     else if (current.indexOf('/.netlify/functions/avatar') === 0) label.textContent = 'Загруженное фото';
                     else if (/^https?:\/\//i.test(current)) label.textContent = 'Фото по ссылке';
                     else label.textContent = 'Стандартная (буква имени)';
@@ -7656,6 +7614,25 @@ Interface language: English. The whole app is now in English, so always answer t
                 });
             }
 
+            window.useGoogleAvatar = async function () {
+                const user = currentUser;
+                const photo = googlePhoto(user);
+                if (!photo) return;
+                const button = $('avatar-use-google');
+                button.disabled = true;
+                avatarPickerMessage('Сохраняем фото Google…', false, true);
+                try {
+                    await writeAvatar(user.uid, photo, 'google');
+                    if (currentUser?.uid !== user.uid) return;
+                    openAvatarPicker();
+                    avatarPickerMessage('Фото Google видно другим игрокам.', false);
+                } catch (e) {
+                    avatarPickerMessage('Не удалось сохранить фото Google. Попробуйте ещё раз.', true);
+                } finally {
+                    button.disabled = false;
+                }
+            };
+
             function selectAvatarChoice(avatarId) {
                 if (!currentUser) return;
                 if (!fizaiAvatarPreset(avatarId)) {
@@ -7691,6 +7668,7 @@ Interface language: English. The whole app is now in English, so always answer t
                     const uid = currentUser.uid;
                     await window.fizaiElo.clearAvatar(uid);
                     try {
+                        if (currentUser?.uid !== uid) return;
                         const token = await currentUser.getIdToken();
                         await fetch('/.netlify/functions/avatar', {
                             method: 'DELETE',
@@ -8093,6 +8071,9 @@ Interface language: English. The whole app is now in English, so always answer t
                         <p class="text-[11px] text-gray-500 mt-0.5">Видна в рейтинге, профиле и отзывах</p>
                     </div>
                 </div>
+                <button hidden id="avatar-use-google" type="button" onclick="useGoogleAvatar()" class="w-full mb-5 px-4 py-2.5 rounded-xl bg-dark-700 hover:bg-dark-600 text-gray-100 text-sm font-medium border border-dark-600 disabled:opacity-60">
+                    <i class="fa-brands fa-google mr-2"></i>Использовать фото Google
+                </button>
 
                 <div class="mb-5">
                     <div class="flex items-center justify-between mb-2">

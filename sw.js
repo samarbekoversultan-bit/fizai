@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fizai-v12-brand';
+const CACHE_NAME = 'fizai-v13-google-avatar';
 const PRECACHE = ['/', '/index.html', '/manifest.json', '/favicon.ico', '/icon.svg', '/icon-192.png', '/icon-512.png', '/quiz-extra.js', '/standings.js', '/duels.js', '/duels.css', '/academy.js', '/academy.css', '/admin-tools.js', '/admin-tools.css'];
 
 self.addEventListener('install', function (event) {
