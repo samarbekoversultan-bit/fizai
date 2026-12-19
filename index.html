@@ -160,6 +160,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <link rel="stylesheet" href="/duels.css">
+    <link rel="stylesheet" href="/academy.css">
 </head>
 <body class="bg-dark-900 text-gray-100 font-sans antialiased h-[100dvh] flex flex-col md:flex-row overflow-hidden">
 
@@ -342,31 +343,50 @@
         </header>
 
         <div class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 md:p-8">
+            <button hidden id="academy-inbox" onclick="fizaiDuels.open('friends')"></button>
 
             <!-- DASHBOARD -->
             <section id="view-dashboard" class="tab-content space-y-6 max-w-6xl mx-auto">
-                <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary/20 via-dark-800 to-accent/20 p-5 md:p-8 border border-dark-600">
-                    <div class="relative z-10 max-w-2xl">
-                        <div class="flex flex-wrap gap-2 items-center">
-                            <span class="text-xs font-semibold uppercase tracking-wider bg-primary text-white px-3 py-1 rounded-full">Полный курс физики</span>
-                            <button onclick="switchTab('duels')" class="duel-tag duel-new"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Новинка · Дуэли 1 × 1 ↗</button>
-                        </div>
-                        <h2 class="text-2xl md:text-4xl font-extrabold mt-3 text-white leading-tight">От механики до квантовой физики с FizAI</h2>
-                        <p class="text-gray-300 mt-3 text-sm md:text-base leading-relaxed">
-                            Полная база формул, законов и калькуляторов для учеников. Интерактивный ИИ-помощник для разбора задач.
-                        </p>
-                        <div class="mt-5 md:mt-6 flex flex-col sm:flex-row flex-wrap gap-3">
-                            <button onclick="switchTab('ai')" class="px-6 py-3 bg-primary hover:bg-primary-hover text-white font-medium rounded-xl shadow-lg transition-all flex items-center justify-center sm:justify-start space-x-2">
-                                <i class="fa-solid fa-wand-magic-sparkles"></i>
-                                <span>Задать вопрос ИИ</span>
-                            </button>
-                            <button onclick="switchTab('formulas')" class="px-6 py-3 bg-dark-700 hover:bg-dark-600 text-gray-200 font-medium rounded-xl border border-dark-600 transition-all flex items-center justify-center sm:justify-start space-x-2">
-                                <i class="fa-solid fa-book"></i>
-                                <span>Все формулы</span>
-                            </button>
-                        </div>
+                <div class="academy-hero">
+                    <svg viewBox="0 0 520 360" aria-hidden="true">
+                        <defs>
+                            <radialGradient id="sphere" cx=".32" cy=".17" r=".8">
+                                <stop stop-color="#dafbff"/><stop offset=".24" stop-color="#77dfff"/>
+                                <stop offset=".51" stop-color="#6876fc"/><stop offset=".82" stop-color="#35297d"/><stop offset="1" stop-color="#100e3c"/>
+                            </radialGradient>
+                            <linearGradient id="rings"><stop stop-color="#7ff6fc"/><stop offset=".53" stop-color="#dddfff"/><stop offset="1" stop-color="#937af8"/></linearGradient>
+                            <pattern id="stars" width="123" height="87" patternUnits="userSpaceOnUse">
+                                <circle cx="19" cy="15" r="1.5" fill="white"/><circle cx="65" cy="57" r="1.1" fill="#aeefff"/><circle cx="110" cy="22" r=".7" fill="white"/>
+                            </pattern>
+                            <clipPath id="disc"><circle r="110"/></clipPath>
+                        </defs>
+                        <rect width="520" height="360" fill="url(#stars)" opacity=".56"/>
+                        <g transform="translate(260 180) rotate(-23)">
+                            <g stroke="url(#rings)" fill="none"><ellipse rx="238" ry="55"/><ellipse rx="201" ry="39" stroke-width="9"/><ellipse rx="179" ry="30" opacity=".6"/></g>
+                            <circle r="110" fill="url(#sphere)" stroke="#a1ceff"/>
+                            <g clip-path="url(#disc)" fill="none" stroke="#e6fdff" opacity=".17">
+                                <path d="M-110 -80Q0 0 110 -80M-110 -72Q0 8 110 -72M-110 24Q0 100 110 24M-110 39Q0 115 110 39" stroke-width="6"/>
+                                <path d="M-110 -100Q0 -20 110 -100M-110 -50Q0 30 110 -50M-110 56Q0 132 110 56" stroke-width="2"/>
+                            </g>
+                            <g fill="none" stroke="url(#rings)"><path d="M-238 0a238 55 0 0 0 476 0"/><path d="M-201 0a201 39 0 0 0 402 0" stroke-width="9"/><path d="M-179 0a179 30 0 0 0 358 0"/></g>
+                            <circle cx="194" cy="-60" r="20" fill="url(#sphere)"/><circle cx="-186" cy="80" r="12" fill="url(#sphere)"/>
+                        </g>
+                    </svg>
+                    <div><small>FIZAI &nbsp; / &nbsp; 2.0</small>
+                        <h2>Академия физики</h2>
+                        <p>Решай задачи, играй с друзьями и собирай команду для турниров.</p>
+                        <div class="a-actions"><button onclick="fizaiDuels.open('play')"><i class="fa-solid fa-bolt"></i> Играть в дуэли</button>
+                        <button onclick="fizaiDuels.open('pass')">Сезон и награды ↗</button></div>
                     </div>
                 </div>
+                <nav class="academy-links" aria-label="Быстрый доступ">
+                    <button onclick="switchTab('ai')"><i class="fa-solid fa-robot"></i>ИИ-репетитор</button>
+                    <button onclick="switchTab('formulas')"><i class="fa-solid fa-book"></i>Формулы</button>
+                    <button onclick="fizaiDuels.open('friends')"><i class="fa-solid fa-user-group"></i>Друзья</button>
+                    <button onclick="fizaiDuels.open('clans')"><i class="fa-solid fa-shield-halved"></i>Кланы</button>
+                    <button onclick="fizaiDuels.open('store')"><i class="fa-solid fa-bag-shopping"></i>Магазин</button>
+                    <button onclick="fizaiDuels.open('profile')"><i class="fa-solid fa-medal"></i>Мой профиль</button>
+                </nav>
 
                 <!-- Задача дня -->
                 <div id="daily-challenge-dashboard"></div>
@@ -8192,6 +8212,7 @@ Interface language: English. The whole app is now in English, so always answer t
                         </button>
                     </div>
                     <h3 id="profile-name" class="text-xl font-bold text-white">Профиль</h3>
+                    <button class="duel-tag duel-new" onclick="closeProfileModal(); fizaiDuels.open('profile')">Мой профиль в Академии ↗</button>
                     <p id="profile-email" class="text-xs text-gray-400 mt-1"></p>
                     <div id="profile-priv" class="hidden mt-2">
                         <span id="profile-priv-badge" class="inline-flex items-center gap-1 text-xs font-semibold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-lg"></span>
@@ -8386,6 +8407,7 @@ Interface language: English. The whole app is now in English, so always answer t
             });
         })();
     </script>
+    <script src="/academy.js"></script>
     <script src="/duels.js"></script>
 </body>
 </html>

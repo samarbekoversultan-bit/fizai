@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { BlobsServer } from '@netlify/blobs/server';
 import { setEnvironmentContext } from '@netlify/blobs';
 import duels, { identify } from '../netlify/functions/duels.mjs';
-import { change, level, transact } from '../netlify/lib/arena.mjs';
+import { change, level, play, transact } from '../netlify/lib/arena.mjs';
 import { makeRound } from '../netlify/lib/questions.mjs';
 
 const a = identify('test-a'), b = identify('test-b'), c = identify('test-c');
@@ -316,4 +316,176 @@ test('real Netlify Blobs emulator and signed local Firebase fixtures, isolated f
   const bob = await send('bob',{action:'state'});
   assert.equal(bob.body.me.elo,undefined);
   assert.equal(bob.body.me.placements,1);
+});
+
+function seasonFixture() {
+  const db={players:{},queue:{},games:{},last:{}};
+  let now=1_000_000;
+  const users=Array.from({length:16},(_,i)=>identify('academy-'+i));
+  const send=(i,action='state',opts={})=>play(db,users[i],{action,...opts},now);
+  const queue=(i,mode,size)=>send(i,'search',{mode,size,grade:9});
+  const advance=ms=>now+=ms;
+  const player=i=>db.players[users[i].id];
+  function answer(i,correct=true) {
+    const {game}=send(i);
+    const choice=db.games[game.id].questions[game.count].answer;
+    return send(i,'answer',{game:game.id,index:game.count,choice:correct?choice:(choice+1)%4});
+  }
+  return {db,users,send,queue,advance,player,answer};
+}
+
+test('daily reward, one-time purchase, equip check, pass and rollover',()=>{
+  const {send,player,queue,advance,answer,db}=seasonFixture();
+  assert.equal(send(0,'daily').academy.coins,30);
+  assert.equal(send(0,'daily').error,'claimed');
+  assert.equal(send(0,'purchase',{item:'ice'}).error,'funds');
+  assert.equal(send(0,'wear',{item:'legend'}).error,'item');
+  advance(86400000);
+  send(0,'daily');
+  assert.equal(send(0,'purchase',{item:'ice'}).academy.coins,0);
+  assert.equal(send(0,'purchase',{item:'ice'}).error,'item');
+  assert.equal(send(0).me.wear.frame,'ice');
+  player(0).club.xp=990;
+  queue(0,'blitz'); queue(1,'blitz'); advance(5100);
+  answer(0); advance(60000);
+  assert.equal(send(0).game.result.award.coins,22);
+  assert.ok(player(0).club.owned.includes('quantum'));
+  assert.equal(player(0).club.balance,22);
+  send(0); assert.equal(player(0).club.history.length,1);
+  advance(30*86400000);
+  send(0);
+  assert.equal(db.season.number,2);
+  assert.equal(player(0).club.balance,522);
+  assert.equal(player(0).club.xp,0);
+  assert.equal(player(0).club.wear.frame,'ice');
+});
+
+test('friends require consent and private challenges and rematches check the target',()=>{
+  const {send,users,advance,answer}=seasonFixture();
+  const r=i=>users[i].id.slice(0,24);
+  send(0);send(1);
+  assert.equal(send(0,'challenge',{ref:r(1),grade:9}).error,'missing');
+  send(0,'friend',{ref:r(1)});
+  assert.deepEqual(send(1).academy.incoming,[r(0)]);
+  send(1,'accept',{ref:r(0)});
+  assert.ok(send(0).academy.friends.includes(r(1)));
+  const {waiting}=send(1,'challenge',{grade:8,ref:r(0)});
+  assert.equal(send(2,'join',{code:waiting.code}).error,'code');
+  assert.equal(send(0).academy.invitations.length,1);
+  const {game}=send(0,'join',{code:waiting.code});
+  advance(5000);answer(0);send(1,'forfeit',{game:game.id});
+  assert.equal(send(0).game.result.award.xp,0);
+  assert.ok(send(0,'rematch',{game:game.id}).waiting);
+  const next=send(1,'rematch',{game:game.id});
+  assert.equal(next.game.ranked,false);
+  assert.notEqual(next.game.id,game.id);
+});
+
+test('blitz has 10 tasks in 60s, survival terminates on the first mistake and queues are isolated',()=>{
+  const {send,queue,advance,answer}=seasonFixture();
+  queue(0,'blitz'); assert.ok(queue(1,'survival').waiting);
+  const {game}=queue(2,'blitz');queue(3,'survival');
+  assert.equal(game.total,10);assert.equal(game.end-game.start,60000);
+  advance(5000);
+  for(let i=0;i<6;i++) answer(1);
+  assert.equal(answer(1,false).game.stopped,true);
+  assert.equal(send(1).game.question,undefined);
+  assert.equal(answer(3,false).game.result.status,'loss');
+  assert.equal(send(1).me.placements,0);
+  assert.equal(send(1).game.result.mine,6);
+});
+
+test('2v2 totals use all four players, and one player cannot resign for the whole team',()=>{
+  const {send,queue,advance,answer}=seasonFixture();
+  for(let i=0;i<4;i++)queue(i,'duo');
+  advance(5000);
+  const {game}=send(0);
+  assert.equal(game.teams[0].length,2);
+  answer(0);answer(1);answer(2);
+  assert.ok(!send(3,'forfeit',{game:game.id}).game.result);
+  advance(91000);
+  assert.equal(send(0).game.result.mine,2);
+  assert.equal(send(3).game.result.status,'loss');
+});
+
+test('clan wars only start with two different full clans and count school XP',()=>{
+  const {send,queue,advance,answer}=seasonFixture();
+  assert.equal(queue(0,'war').error,'clan');
+  for(const i of [0,5]){
+    const key=send(i,'createClan',{name:'Clan '+i,school:'School'}).academy.clan;
+    for(let k=1;k<5;k++) send(i+k,'joinClan',{key});
+  }
+  for(let i=0;i<9;i++)assert.ok(queue(i,'war').waiting);
+  const {game}=queue(9,'war');
+  assert.equal(game.teams[0].length,5);
+  advance(5000); answer(4); advance(91000);
+  assert.equal(send(0).game.result.status,'win');
+  const {academy}=send(0,'dismiss',{game:game.id});
+  assert.equal(academy.clans[0].wins,1);
+  assert.deepEqual(academy.schools,[['School',20]]);
+});
+
+test('8 through 16 player cups advance automatically and award exactly one trophy',()=>{
+  for(let size=8;size<=16;size++){
+    const {db,queue,users,send,player}=seasonFixture();
+    for(let i=0;i<size;i++) queue(i,'cup',size);
+    const cup=Object.values(db.cups)[0];
+    for(let round=0;round<5 && !cup.ended;round++) {
+      for(const g of Object.values(db.games).filter(x=>!x.done)) {
+        const i=users.findIndex(x=>x.id===g.ids[1]);
+        send(i,'forfeit',{game:g.id});
+      }
+    }
+    assert.equal(cup.live.length,0);
+    assert.ok(cup.champion);
+    assert.equal(users.slice(0,size).reduce((sum,_,i)=>sum+player(i).club.cups,0),1);
+    assert.equal(cup.rounds.flat().filter(x=>x.game).length,size-1);
+  }
+});
+
+test('concurrent daily claims and purchases cannot duplicate coins or inventory',async()=>{
+  const {ask,advance}=fixture();
+  await Promise.all([ask(a,'daily'),ask(a,'daily')]);
+  assert.equal((await ask(a)).academy.coins,30);
+  advance(86400000);
+  await ask(a,'daily');
+  await Promise.all([ask(a,'purchase',{item:'ice',cost:-300}),ask(a,'purchase',{item:'ice'})]);
+  const {academy}=await ask(a);
+  assert.equal(academy.coins,0);
+  assert.deepEqual(academy.owned,['ice']);
+  assert.equal(academy.card.wear.frame,'ice');
+});
+
+test('last pass level unlocks a permanent prize and season reset preserves placement and inventory',()=>{
+  const {send,player,queue,advance,answer}=seasonFixture();
+  send(0);
+  const p=player(0);
+  p.wins=10;p.club.xp=4990;
+  queue(0,'classic');queue(1,'classic');advance(5000);
+  answer(0);advance(91000);
+  const {game}=send(0);
+  assert.equal(game.result.award.levelUp,true);
+  send(0,'dismiss',{game:game.id});
+  send(0,'wear',{item:'legend'});
+  assert.equal(send(0).academy.card.wear.title,'legend');
+  advance(30*86400000);
+  const view=send(0);
+  assert.equal(view.academy.xp,0);
+  assert.equal(view.me.elo,1025);
+  assert.equal(view.academy.card.wear.title,'legend');
+  assert.ok(view.academy.card.medals.includes('50 уровней'));
+  assert.equal(view.academy.prize.place,1);
+  assert.equal(view.academy.card.chart.at(-1),1025);
+});
+
+test('presence payloads are minimal, requests expire from online status, and public cards omit wallet and private history',()=>{
+  const {send,advance,users}=seasonFixture();
+  const r=users[1].id.slice(0,24);
+  send(1,'presence');send(0,'friend',{ref:r});
+  assert.deepEqual(send(1,'presence'),{requests:1,invites:0,playing:false});
+  assert.ok(send(0).academy.people.find(x=>x.ref===r).online);
+  advance(61000);
+  assert.ok(!send(0).academy.people.find(x=>x.ref===r).online);
+  const {inspected}=send(0,'inspect',{ref:r}).academy;
+  for(const k of ['history','balance','owned','incoming','friends','seen']) assert.equal(inspected[k],undefined);
 });

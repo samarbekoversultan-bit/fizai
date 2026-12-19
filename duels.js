@@ -51,6 +51,7 @@
       }));
       if (version !== revision) return;
       directory = new Map(entries);
+      academy.refreshFound();
       paintProfiles();
     } catch {
       refs.clear();
@@ -72,14 +73,19 @@
         el.title = name;
       } else {
         const avatar = player?.avatar || '';
-        const key = JSON.stringify([name,avatar]);
+        const wear = (mine ? data.me : data.game?.opponent.ref===ref ? data.game.opponent :
+          data.game?.teams?.flat().find(p=>p.ref===ref) || data.academy?.people.find(p=>p.ref===ref))?.wear;
+        el.dataset.frame = wear?.frame || '';
+        const key = JSON.stringify([name,avatar,wear?.avatar]);
         if (el.profileKey === key) continue;
         el.profileKey = key;
-        el.innerHTML = window.fizaiAvatarHtml(avatar, name, 'd-photo rounded-full', 'd-photo-text');
+        el.innerHTML = academy.portrait(wear?.avatar) || window.fizaiAvatarHtml(avatar, name, 'd-photo rounded-full', 'd-photo-text');
       }
     }
   }
 
+  const academy=window.createAcademy({stage,esc,face,nickname,render,request,user,state:()=>data,
+    getGrade:()=>grade,lookup:key=>directory.get(key)?.name,paint:paintProfiles});
   function rankHeader() {
     const p = data?.me;
     const levels = data?.levels || startLevels;
@@ -123,22 +129,23 @@
     const signed = !!user();
     const levels = data?.levels || startLevels;
     const roomCode = t('Код комнаты','Room code','Бөлме коды');
-    return `${rankHeader()}
+    const m=academy.modes[academy.mode];
+    return `${rankHeader()}${academy.choose()}
     <div class="d-line d-grade">
       <label for="duel-grade">${t('Класс','Grade','Сынып')}</label>
       <select id="duel-grade">${[7,8,9,10,11].map(n => `<option ${n===grade?'selected':''} value="${n}">${gradeText(n)}</option>`).join('')}</select>
-      <span>${t('5 задач · 90 секунд · 1 на 1','5 problems · 90 seconds · 1 vs 1','5 есеп · 90 секунд · 1 де 1')}</span>
+      <span>${m[2]}</span>
     </div>
     <div class="d-modes">
       <article class="d-panel d-ranked">
-        <div class="d-icon"><i class="fa-solid fa-bolt"></i></div>
-        <h3>${t('Рейтинговая дуэль','Ranked duel','Рейтингтік дуэль')}</h3>
-        <p>${t('Подберём соперника по классу и уровню игры. Кто решит больше задач, тот победит.','Play someone in your grade with similar skill. Most correct answers wins.','Сыныбыңнан деңгейі жақын қарсылас табамыз. Кім көп есеп шығарса, сол жеңеді.')}</p>
-        ${button(signed?'search':'login',signed?t('Найти соперника','Find opponent','Қарсылас табу'):t('Войти и играть','Sign in to play','Кіріп ойнау'),'d-primary')}
+        <div class="d-icon"><i class="fa-solid fa-${m[1]}"></i></div>
+        <h3>${academy.mode==='classic'?t('Рейтинговая дуэль','Ranked duel','Рейтингтік дуэль'):m[0]}</h3>
+        <p>${m[3]}</p>
+        ${button(signed?'search':'login',signed?(academy.mode==='cup'?'Встать в очередь':t('Найти соперника','Find opponent','Қарсылас табу')):t('Войти и играть','Sign in to play','Кіріп ойнау'),'d-primary')}
       </article>
       <article class="d-panel d-friendly">
         <div class="d-icon"><i class="fa-solid fa-user-group"></i></div>
-        <h3>${t('Игра с другом','Play a friend','Досыңмен ойна')}</h3>
+        <h3>${t('Игра с другом','Play a friend','Досыңмен ойна') + (['blitz','survival'].includes(academy.mode)?' · '+m[0]:'')}</h3>
         <p>${t('Отправь другу код или ссылку. Матч не влияет на калибровку и рейтинг.','Share a code or link. This match won’t affect placements or Elo.','Кодты не сілтемені бөліс. Ойын калибрлеу мен рейтингке әсер етпейді.')}</p>
         ${button(signed?'invite':'login',t('Создать комнату','Create room','Бөлме ашу'),'d-secondary')}
         <form class="d-line" id="duel-join">
@@ -170,38 +177,40 @@
       <div class="d-radar"><i class="fa-solid ${w.code?'fa-user-group':'fa-bolt'}"></i></div>
       <div class="d-kicker">${gradeText(w.grade)} · <span id="d-clock" role="timer"></span></div>
       <h2>${w.code ? t('Комната готова','Room ready','Бөлме дайын') : t('Ищем соперника','Finding an opponent','Қарсылас іздеудеміз')}</h2>
-      ${w.code ? `<p>${t('Отправь другу код или ссылку и оставайся здесь.','Send your friend the code or link and stay here.','Кодты не сілтемені досыңа жіберіп, осы бетте қал.')}</p>
+      <b>${academy.modes[w.mode]?.[0]||''}</b>
+      ${w.target ? '<p>Приглашение отправлено. Дождись ответа игрока.</p>' : w.code ? `<p>${t('Отправь другу код или ссылку и оставайся здесь.','Send your friend the code or link and stay here.','Кодты не сілтемені досыңа жіберіп, осы бетте қал.')}</p>
       <strong class="d-code">${w.code}</strong>
       ${button('copy', t('Скопировать ссылку','Copy link','Сілтемені көшіру'),'d-primary')}
       <input id="d-link" readonly aria-label="URL" hidden value="${esc(location.origin + location.pathname + '#duel=' + w.code)}">` :
+      w.mode && w.mode!=='classic' ? `<p>В очереди · ${w.joined} / ${w.needed}${w.mode==='war'?' · Из твоего клана '+w.allies+'/5':''}</p>` :
       `<p>${t('Поиск расширяется каждые 10 секунд. Оставайся на этой странице.','Search expands every 10 seconds. Stay on this page.','Іздеу әр 10 секунд сайын кеңейеді. Осы бетте қал.')}</p>
       <strong>${ranked(data.me) ? `${data.me.elo} ± <span id="d-range">${w.range}</span> ELO` : calibration() + ' · ' + progress()}</strong>`}
       ${button('cancel',t('Отменить','Cancel','Бас тарту'),'d-quiet')}
     </section>`;
   }
 
-  const gameType = g => g.ranked ? t('Рейтинговая дуэль','Ranked duel','Рейтингтік дуэль') : t('Игра с другом','Friendly duel','Достық дуэлі');
+  const gameType = g => g.ranked ? t('Рейтинговая дуэль','Ranked duel','Рейтингтік дуэль') : academy.modes[g.mode]?.[0] || 'Игра с другом';
   const participant = (p, n) => `<div class="d-player">
     <div class="d-portrait">${face(p)}${ranked(p) ? badge(p.level) : ''}</div>
-    <div>${nickname(p)}<small>${ranked(p) ? p.elo + ' ELO' : calibration()}</small></div><strong>${n}/5</strong></div>`;
+    <div>${nickname(p)}<small>${ranked(p) ? p.elo + ' ELO' : calibration()}</small></div><strong>${n}${data.game.mode==='survival'?'':'/'+data.game.total}</strong></div>`;
   function match(g) {
     const q = g.question;
     const header = `<div class="d-line d-game-info"><b>${gameType(g)} · ${gradeText(g.grade)}</b><strong id="d-clock" role="timer"></strong></div>
-    <div class="d-panel d-pair">
+    ${g.teams?academy.teams(g):`<div class="d-panel d-pair">
       ${participant(data.me,g.count)}<span>VS</span>${participant(g.opponent,g.theirs)}
-    </div>`;
+    </div>`}`;
     const quit = confirmQuit ? `<div class="d-confirm d-line">${t('Сдаться и проиграть?','Resign and lose?','Жеңілісті мойындайсың ба?')}
       ${button('stay',t('Продолжить','Keep playing','Жалғастыру'),'d-secondary')}
       ${button('forfeit',t('Сдаться','Resign','Берілу'),'d-danger')}</div>` :
       button('confirm',t('Сдаться','Resign','Берілу'),'d-quiet');
     if (!q) return header + `<div class="d-panel d-center"><div class="d-radar"><i class="fa-solid fa-bolt"></i></div>
-      <h2>${g.count === g.total ? t('Ждём соперника','Waiting for your opponent','Қарсыласты күтеміз') :
+      <h2>${g.stopped ? t('Ждём соперника','Waiting for your opponent','Қарсыласты күтеміз') :
       t('Соперник найден','Opponent found','Қарсылас табылды')}</h2>
-      <p>${g.count === g.total ? t('Все ответы приняты. Результат появится, когда оба закончат или истечёт время.','All answers saved. Results appear when both finish or time runs out.','Барлық жауап сақталды. Нәтиже екеуің аяқтағанда немесе уақыт біткенде көрінеді.') :
-      t('5 задач за 90 секунд. У вас одинаковые условия.','5 identical questions in 90 seconds.','90 секундта 5 бірдей есеп.')}</p></div>`;
+      <p>${g.stopped ? t('Все ответы приняты. Результат появится, когда оба закончат или истечёт время.','All answers saved. Results appear when both finish or time runs out.','Барлық жауап сақталды. Нәтиже екеуің аяқтағанда немесе уақыт біткенде көрінеді.') :
+      academy.modes[g.mode]?.[2] || '5 задач за 90 секунд'}</p></div>${academy.bracket(data.cup)}`;
     return header + `<article class="d-panel d-task">
       <div class="d-meter"><i style="width:${g.count/g.total*100}%"></i></div>
-      <div class="d-kicker">${t('Задача','Question','Есеп')} ${g.count+1} / ${g.total}</div>
+      <div class="d-kicker">${t('Задача','Question','Есеп')} ${g.count+1}${g.mode==='survival'?'':' / '+g.total}</div>
       <h2>${esc(t(...q.topic))}</h2>
       <div class="d-given">${esc(q.given)}<b>${esc(q.find)} = ?</b></div>
       <div class="d-options">${q.options.map((v,i) =>
@@ -224,15 +233,19 @@
       win: t('Победа!','Victory!','Жеңіс!'), loss: t('Поражение','Defeat','Жеңіліс'),
       draw: t('Ничья','Draw','Тең ойын'), void: t('Матч не состоялся','Match void','Ойын өтпеді')
     };
-    return `<div class="d-panel d-center d-finish">
+    return `<div class="d-panel d-center d-finish ${r.status==='win'?data.me.wear?.effect||'':''}">
       <div class="d-kicker">${gameType(g)} · ${gradeText(g.grade)}</div>
       <h2>${title[r.status]}</h2>
       <div class="d-score">${r.mine} <span>:</span> ${r.theirs}</div>
-      <div class="d-finalists">${[data.me,g.opponent].map(p => `<div>${face(p)}${nickname(p)}</div>`).join('')}</div>
-      ${r.quit ? `<p>${r.status==='win'?t('Соперник сдался','Your opponent resigned','Қарсылас берілді'):t('Ты сдался','You resigned','Сен берілдің')}</p>` : ''}
+      ${g.teams?academy.teams(g):`<div class="d-finalists">${[data.me,g.opponent].map(p => `<div>${face(p)}${nickname(p)}</div>`).join('')}</div>`}
+      ${r.champion?'<strong class="d-good">🏆 Победа в турнире!</strong>':''}
+      ${r.award?.xp?`<strong class="d-good">+${r.award.xp} XP · +${r.award.coins} FC ${r.award.levelUp?'· Новый уровень!':''}</strong>`:''}
+      ${r.quit && !g.teams ? `<p>${r.status==='win'?t('Соперник сдался','Your opponent resigned','Қарсылас берілді'):t('Ты сдался','You resigned','Сен берілдің')}</p>` : ''}
       ${ratingResult(g)}
+      ${!data.cup&&!g.teams?button('rematch','Дружеский реванш','d-secondary'):''}
       ${button('dismiss',t('К дуэлям','Back to duels','Дуэльдерге оралу'),'d-primary')}
     </div>
+    ${academy.bracket(data.cup)}
     <div class="d-panel d-review"><h3>${t('Разбор задач','Solutions','Есептерді талдау')}</h3>
       ${r.review.map((q,i) => `<div>
         <b class="${q.answer===q.choice?'d-good':'d-bad'}">${q.answer===q.choice?'✓':'×'} ${i+1}. ${esc(t(...q.topic))}</b>
@@ -250,7 +263,7 @@
   function clock() {
     const g = data?.game, w = data?.waiting;
     if (g && !g.result) {
-      const left = (g.question || g.count ? g.end : g.start) - now();
+      const left = (g.question || g.count || g.stopped ? g.end : g.start) - now();
       txt('#d-clock', left <= 0 ? '…' : time(left));
       stage.querySelector('#d-clock')?.classList.toggle('d-bad',!!g.question && left <= 15000);
       if (g.question && left <= 0) stage.querySelectorAll('.d-option').forEach(b => b.disabled = true);
@@ -263,14 +276,14 @@
   function render(force = false) {
     if (!active()) return;
     const g = data?.game, w = data?.waiting;
-    const key = g ? [g.id, g.count, !!g.question, !!g.result, confirmQuit].join('/') : w?.id || 'lobby';
+    const key = g ? [g.id, g.count, !!g.question, !!g.result, confirmQuit,JSON.stringify(g.teams),data.cup?.rounds.length].join('/') : w ? [w.id,w.joined,w.allies].join('/') : data?.cup?'round':'lobby';
     if (stamp !== key || force) {
-      stage.innerHTML = g ? (g.result ? result(g) : match(g)) : w ? waiting(w) : lobby();
+      stage.innerHTML = g ? (g.result ? result(g) : match(g)) : w ? waiting(w) : academy.hub(lobby);
       paintProfiles();
-      if (stamp !== key) root.parentElement.scrollTop = 0;
+      if (stamp !== key && (!g?.teams || !stamp.startsWith(g.id) || g.result)) root.parentElement.scrollTop = 0;
       stamp = key;
     }
-    if (g && !g.result) txt('.d-player:last-child strong', g.theirs + '/' + g.total);
+    if (g && !g.result) txt('.d-player:last-child strong', g.mode==='survival'?g.theirs:g.theirs + '/' + g.total);
     clock();
   }
 
@@ -282,9 +295,11 @@
     if (failures) wait = Math.min(1000 * 2 ** failures, 12000);
     else if (data?.waiting) wait = 2400;
     else if (g && !g.result) {
-      const boundary = (g.question || g.count ? g.end : g.start) - now();
-      wait = Math.max(200, Math.min(boundary+50, g.count === g.total ? 1800 : 3500));
+      const boundary = (g.question || g.count || g.stopped ? g.end : g.start) - now();
+      wait = Math.max(200, Math.min(boundary+50, g.stopped ? 1800 : 3500));
     }
+    else if (data?.cup?.playing) wait=2000;
+    else if (!g) wait=12000;
     if (wait) timer = setTimeout(() => request('state'), wait);
   }
 
@@ -325,9 +340,13 @@
         code: t('Проверь код. Возможно, комната закрыта или уже занята.','Check the code. The room may be closed or full.','Кодты тексер. Бөлме жабық немесе толы болуы мүмкін.'),
         expired: t('Матч уже завершён.','The match has ended.','Ойын аяқталды.')
       };
-      notice.textContent = errors[next.error] || (previously && !data.waiting && !data.game && action !== 'cancel'
+      const msg=academy.message(next,action);
+      notice.textContent = errors[next.error] || msg || (previously && !data.waiting && !data.game && action !== 'cancel'
         ? t('Время ожидания истекло. Запусти поиск ещё раз.','Search expired. Try again.','Күту уақыты бітті. Қайта іздеп көр.') : '');
-      render(!data.game && !data.waiting);
+      if (msg || next.error) root.parentElement.scrollTop=0;
+      const editing=stage.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName);
+      const freeze=editing || stage.querySelector('details[open]');
+      render(!data.game && !data.waiting && (action!=='state' || !freeze));
     } catch (err) {
       if (job !== pending) return;
       failures++;
@@ -369,7 +388,7 @@
       await request('answer', { game, index: data.game.count, choice });
       el.classList.remove('d-chosen');
     } else if (id === 'cancel') request(id, { slot: data.waiting.id });
-    else if (id === 'search' || id === 'invite') request(id, { grade });
+    else if (id === 'search' || id === 'invite') request(id, { grade,mode:academy.mode,size:academy.size });
     else request(id, { game });
   });
   stage.addEventListener('submit', e => {
@@ -384,7 +403,28 @@
     }
   });
 
+  // The dashboard and study tabs need only counts, never the full arena state.
+  const inbox = document.getElementById('academy-inbox');
+  async function presence() {
+    const account = user();
+    if (!inbox || !account || active() || document.hidden) return;
+    try {
+      const token = await account.getIdToken();
+      const res = await fetch('/.netlify/functions/duels', {
+        method:'POST', cache:'no-store', signal:AbortSignal.timeout(8000),
+        headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+        body:JSON.stringify({action:'presence'})
+      });
+      if (!res.ok || user()?.uid!==account.uid || active()) return;
+      const stats=await res.json();
+      if (user()?.uid!==account.uid || active()) return;
+      inbox.hidden=!(stats.invites || stats.requests || stats.playing);
+      inbox.textContent=stats.playing?'Вернуться в матч ↗':stats.invites?'Тебя зовут в дуэль ↗':'Новые заявки в друзья ↗';
+    } catch { /* Keep learning available when the arena is offline. */ }
+  }
+  setInterval(presence,35000);
   function enter() {
+    if (inbox) inbox.hidden=true;
     profilesChanged();
     clearInterval(ticker);
     ticker = setInterval(clock, 250);
@@ -394,6 +434,7 @@
   }
   window.fizaiDuels = {
     profilesChanged,
+    open(key) { window.switchTab('duels'); academy.open(key); },
     navigate(tabId, previous) {
       if (tabId === 'duels') {
         if (!inviteCode()) history.replaceState(null, '', '#duels');
@@ -401,6 +442,7 @@
         enter();
       } else if (previous === 'duels') {
         clearInterval(ticker);
+        presence();
         clearTimeout(timer);
         if (data?.waiting && user()) request('cancel', { slot: data.waiting.id });
         if (location.hash === '#duels' || inviteCode()) history.replaceState(null, '', location.pathname + location.search);
@@ -408,6 +450,7 @@
     },
     translate() { render(true); },
     authChanged() {
+      academy.reset();
       revision++;
       directory.clear();
       data = pending = null;
@@ -415,12 +458,14 @@
       notice.textContent = '';
       stage.replaceChildren();
       stamp = '';
-      if (active()) enter();
+      if (inbox) inbox.hidden=true;
+      if (active()) enter(); else presence();
     }
   };
   function followLink() {
     if (inviteCode() || location.hash === '#duels') {
       code = inviteCode();
+      academy.reset();
       window.switchTab('duels');
     }
   }
@@ -428,6 +473,8 @@
   window.addEventListener('online', () => { if (active() && user()) request('state'); });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && active() && user()) request('state');
+    else presence();
   });
   followLink();
+  presence();
 })();
