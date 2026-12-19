@@ -4,7 +4,8 @@ import { copyFile, cp, mkdir } from 'node:fs/promises';
 await mkdir('dist', { recursive: true });
 for (const file of [
   'index.html', 'manifest.json', 'sw.js', 'icon.svg', 'icon-192.png',
-  'icon-512.png', 'icon-1024.png', 'quiz-extra.js', 'duels.js', 'duels.css', 'academy.js', 'academy.css'
+  'icon-512.png', 'icon-1024.png', 'quiz-extra.js', 'duels.js', 'duels.css', 'academy.js', 'academy.css',
+  'admin-tools.js', 'admin-tools.css'
 ]) {
   await copyFile(file, 'dist/' + file);
 }

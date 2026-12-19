@@ -18,11 +18,11 @@ const READY_MS = 5_000;
 const LEASE_MS = 18_000;
 const RETAIN_MS = 15 * 60_000;
 const initial = () => ({ players: {}, queue: {}, games: {}, last: {} });
-const blank = () => ({ elo: 1000, wins: 0, losses: 0, draws: 0 });
+export const blank = () => ({ elo: 1000, wins: 0, losses: 0, draws: 0 });
 const PLACEMENTS = 10;
 // Ranked counters already exclude friendlies and void games, including legacy records.
 const played = p => p.wins + p.losses + p.draws;
-const placed = p => played(p) >= PLACEMENTS;
+export const placed = p => played(p) >= PLACEMENTS;
 function profile(p, id) {
   const { wins, losses, draws } = p;
   const stats = { ref: ref(id), wear:p.club?.wear || p.wear || {}, wins, losses, draws, placements: Math.min(played(p), PLACEMENTS) };
@@ -227,12 +227,27 @@ function snapshot(db, user, game, now, error, cmd) {
   return view;
 }
 
+const sections = new Set(['dashboard','formulas','calculators','ai','quizzes','rating','reviews','play','pass','friends','clans','profile','store']);
+export function expireActivity(db,now) {
+  for(const p of Object.values(db.players)) if(p.live && now-p.live.at>=45000) delete p.live;
+}
 export function play(db,user,cmd,now) {
   const uid=user.id;
   season(db,now);
   db.cups ??= {};
   const player=db.players[uid] ??= blank();
   const c=member(player);
+  expireActivity(db,now);
+  if(cmd.action==='activity') {
+    if(!sections.has(cmd.section)) {
+      delete player.live;
+    } else {
+      player.live={section:cmd.section,at:now};
+      if(cmd.section==='quizzes' && Number.isInteger(cmd.step) && cmd.step>=1 && cmd.step<=100) player.live.step=cmd.step;
+      c.seen=now;
+    }
+    return {ok:true};
+  }
   if(c.seen==null || now-c.seen>=25000) c.seen=now;
   sweep(db,now);
   if(cmd.action==='presence') return {
@@ -327,12 +342,16 @@ export function play(db,user,cmd,now) {
 }
 
 export async function transact(store, user, cmd, clock = Date.now) {
+  return updateArena(store,db=>play(db,user,cmd,clock()));
+}
+
+export async function updateArena(store, run) {
   const key = 'arena-v1';
   for (let attempt = 0; attempt < 10; attempt++) {
     const current = await store.getWithMetadata(key, { type: 'json', consistency: 'strong' });
     const db = current?.data ?? initial();
     const before = JSON.stringify(db);
-    const response = play(db, user, cmd, clock());
+    const response = run(db);
     if (JSON.stringify(db) === before) return response;
     const condition = current ? { onlyIfMatch: current.etag } : { onlyIfNew: true };
     if ((await store.setJSON(key, db, condition)).modified) return response;

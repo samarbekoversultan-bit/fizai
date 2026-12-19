@@ -433,6 +433,8 @@
     if (user()) request('state');
   }
   window.fizaiDuels = {
+    playerRef,
+    section: () => academy.page,
     profilesChanged,
     open(key) { window.switchTab('duels'); academy.open(key); },
     navigate(tabId, previous) {

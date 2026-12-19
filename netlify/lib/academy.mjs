@@ -102,6 +102,15 @@ export function social(db,id,cmd,now) {
     }
   }
 }
+export function progress(c,xp) {
+  const old=Math.min(50,Math.floor(c.xp/100));
+  c.xp+=xp;
+  const level=Math.min(50,Math.floor(c.xp/100));
+  const bonus=(level-old)*20;
+  c.balance+=bonus;
+  for(const item of catalog) if(item.level>old && item.level<=level && !c.owned.includes(item.id)) c.owned.push(item.id);
+  return bonus;
+}
 export function reward(db,g,i,status,now,points) {
   const p=db.players[g.ids[i]], c=member(p);
   const correct=g.choices[i].filter((v,k)=>v===g.questions[k].answer).length;
@@ -109,12 +118,9 @@ export function reward(db,g,i,status,now,points) {
   const mode=g.mode || (g.ranked?'classic':'friendly');
   const paid=mode!=='friendly' && !g.private && !g.retired?.includes(i) && g.done.quitter!==i;
   const xp=paid && correct ? correct*10 + (win?10:0) : 0;
-  const old=Math.min(50,Math.floor(c.xp/100));
-  c.xp+=xp;
-  const level=Math.min(50,Math.floor(c.xp/100));
-  const coins=(level-old)*20+(xp?correct*2:0);
-  c.balance+=coins;
-  for(const item of catalog) if(item.level>old && item.level<=level && !c.owned.includes(item.id)) c.owned.push(item.id);
+  const bonus=progress(c,xp);
+  const coins=bonus+(xp?correct*2:0);
+  c.balance+=coins-bonus;
   if(xp && db.clans[c.clan]) db.clans[c.clan].xp+=xp;
   if(g.ranked) {
     c.streak=win?c.streak+1:0;
@@ -128,11 +134,12 @@ export function reward(db,g,i,status,now,points) {
     rival:ref(g.ids[(i+g.ids.length/2)%g.ids.length]),
     elo:g.ranked && p.wins+p.draws+p.losses>=10 ? p.elo : undefined});
   c.history.length=Math.min(30,c.history.length);
-  return {xp,coins,levelUp:level>old};
+  return {xp,coins,levelUp:bonus>0};
 }
+export const medalNames=['Первый матч','Калибровка','Три подряд','Чемпион турнира','Топ-10 сезона','50 уровней','Знаток физики','Помощник команды','За вклад в FizAI'];
 export function publicCard(db,id) {
   const p=db.players[id], c=p.club || {}, n=p.wins+p.draws+p.losses;
-  const medals=[];
+  const medals=[...(c.giftMedals || [])];
   if(n) medals.push('Первый матч');
   if(n>=10) medals.push('Калибровка');
   if(c.best>=3) medals.push('Три подряд');
@@ -140,7 +147,7 @@ export function publicCard(db,id) {
   if(c.prize) medals.push('Топ-10 сезона');
   if(c.owned?.includes('legend')) medals.push('50 уровней');
   return {ref:ref(id),bio:c.bio||'',wear:c.wear||{},clan:db.clans[c.clan]?.name,
-    wins:p.wins,losses:p.losses,draws:p.draws,streak:c.streak||0,best:c.best||0,cups:c.cups||0,medals,
+    wins:p.wins,losses:p.losses,draws:p.draws,streak:c.streak||0,best:c.best||0,cups:c.cups||0,medals:[...new Set(medals)],
     topic:Object.entries(c.topics||{}).sort((a,b)=>b[1]-a[1])[0]?.[0],
     elo:n>=10?p.elo:undefined,chart:(c.history||[]).map(x=>x.elo).filter(Boolean).reverse()};
 }

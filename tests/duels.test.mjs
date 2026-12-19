@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateKeyPairSync, sign } from 'node:crypto';
+import adminHandler, { administer } from '../netlify/functions/academy-admin.mjs';
+import { updateArena } from '../netlify/lib/arena.mjs';
+import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -293,11 +295,11 @@ test('real Netlify Blobs emulator and signed local Firebase fixtures, isolated f
   });
   const enc = o => Buffer.from(JSON.stringify(o)).toString('base64url');
   const now = Math.floor(Date.now()/1000);
-  async function send(sub,cmd,aud='fizai-838b9') {
+  async function send(sub,cmd,aud='fizai-838b9',handler=duels) {
     const payload = {sub,aud,iss:'https://securetoken.google.com/'+aud,auth_time:now,iat:now,exp:now+3600};
     const input = enc({alg:'RS256',kid:'test-key'}) + '.' + enc(payload);
     const jwt = input + '.' + sign('sha256',Buffer.from(input),privateKey).toString('base64url');
-    const res = await duels(new Request('http://local.test/duels',{
+    const res = await handler(new Request('http://local.test/duels',{
       method:'POST',headers:{authorization:'Bearer '+jwt},body:JSON.stringify(cmd)
     }));
     return { status: res.status, body: await res.json() };
@@ -316,6 +318,25 @@ test('real Netlify Blobs emulator and signed local Firebase fixtures, isolated f
   const bob = await send('bob',{action:'state'});
   assert.equal(bob.body.me.elo,undefined);
   assert.equal(bob.body.me.placements,1);
+  const api = (id,cmd) => send(id,cmd,undefined,adminHandler);
+  const old=process.env.FIZAI_ADMIN_UID;
+  try {
+    process.env.FIZAI_ADMIN_UID='alice';
+    assert.equal((await adminHandler(new Request('http://local.test/admin',{method:'POST'}))).status,401);
+    assert.equal((await send('alice',{action:'read'},'other-project',adminHandler)).status,401);
+    assert.equal((await api('bob',{action:'read',actor:'alice'})).status,403);
+    assert.equal((await api('alice',{action:'access'})).body.authorized,true);
+    assert.equal((await send('alice',{action:'grant'})).status,400);
+    const before=await send('bob',{action:'dismiss',game:second.body.game.id});
+    const gift={action:'grant',kind:'coins',amount:100,version:0,ref:bob.body.me.ref};
+    assert.equal((await api('bob',gift)).status,403);
+    assert.equal((await api('alice',gift)).body.log[0].value,100);
+    assert.equal((await api('alice',gift)).status,409);
+    assert.equal((await send('bob',{action:'state'})).body.academy.coins,before.body.academy.coins+100);
+  } finally {
+    if (old===undefined) delete process.env.FIZAI_ADMIN_UID;
+    else process.env.FIZAI_ADMIN_UID=old;
+  }
 });
 
 function seasonFixture() {
@@ -488,4 +509,80 @@ test('presence payloads are minimal, requests expire from online status, and pub
   assert.ok(!send(0).academy.people.find(x=>x.ref===r).online);
   const {inspected}=send(0,'inspect',{ref:r}).academy;
   for(const k of ['history','balance','owned','incoming','friends','seen']) assert.equal(inspected[k],undefined);
+});
+
+const testCode='b'.repeat(48);
+const fingerprint=createHash('sha256').update(testCode).digest('hex');
+test('only one verified account can claim ownership even if two bind concurrently', async () => {
+  const {store}=fixture();
+  const api=(user,action,code)=>updateArena(store,db=>administer(db,user.id,{action,code},123,fingerprint));
+  assert.deepEqual(await api(a,'access'),{setup:true});
+  assert.equal((await api(a,'bind','a'.repeat(48))).status,403);
+  assert.equal((await api(a,'read')).status,403);
+  const results=await Promise.all([api(a,'bind',testCode),api(b,'bind',testCode)]);
+  assert.equal(results.filter(x=>x.authorized).length,1);
+  const owner=store.db.owner===a.id?a:b, other=owner===a?b:a;
+  assert.equal((await api(owner,'access')).authorized,true);
+  assert.equal((await api(other,'bind',testCode)).status,403);
+  assert.equal((await api(other,'grant')).status,403);
+  assert.equal((await api(other,'read')).status,403);
+  assert.ok(!JSON.stringify(store.db).includes(testCode));
+});
+
+test('grants are bounded, atomic, versioned, and respect calibration and pass rewards',async()=>{
+  const {store,ask,search}=fixture();
+  const api=cmd=>updateArena(store,db=>administer(db,a.id,cmd,123,fingerprint));
+  await api({action:'bind',code:testCode});
+  const ref=b.id.slice(0,24);
+  const give=(kind,opts={})=>api({action:'grant',ref,uid:'test-b',kind,version:store.db.players[b.id]?.giftVersion||0,...opts});
+  assert.equal((await give('coins',{uid:'test-c',amount:1})).error,'player');
+  for (const amount of [0,-1,0.1,100001,'10']) assert.equal((await give('coins',{amount})).error,'amount');
+  assert.equal((await give('owner',{amount:1})).error,'kind');
+  const results=await Promise.all([give('coins',{amount:7}),give('coins',{amount:7})]);
+  assert.equal(results.filter(x=>x.status===409).length,1);
+  assert.equal(store.db.players[b.id].club.balance,7);
+  assert.equal((await give('elo',{amount:50})).error,'placement');
+  assert.equal((await give('xp',{amount:130})).players[0].coins,27);
+  const pass=await give('level',{amount:10});
+  assert.equal(pass.players[0].xp,1000);
+  assert.equal(pass.players[0].coins,207);
+  assert.ok(pass.players[0].owned.length);
+  assert.equal((await give('level',{amount:9})).error,'owned');
+  assert.equal((await give('item',{item:'missing'})).error,'item');
+  assert.ok((await give('item',{item:'ice'})).players[0].owned.includes('ice'));
+  assert.equal((await give('item',{item:'ice'})).error,'owned');
+  assert.equal((await give('collection')).players[0].owned.length,pass.catalog.length);
+  assert.equal((await give('cups',{amount:2})).players[0].cups,2);
+  const medal=pass.medalNames.at(-1);
+  assert.ok((await give('medal',{item:medal})).players[0].medals.includes(medal));
+  assert.equal((await give('medal',{item:medal})).error,'owned');
+  assert.ok((await ask(b)).academy.card.medals.includes(medal));
+  store.db.players[b.id].wins=10;
+  assert.equal((await give('elo',{amount:70})).players[0].elo,1070);
+  await search(b);
+  assert.equal((await give('elo',{amount:1})).error,'playing');
+  assert.equal(store.db.grants.length,8);
+  assert.equal(store.db.grants[0].recipient,ref);
+  assert.ok(!JSON.stringify(await ask(c)).includes('"grants"'));
+});
+
+test('activity is opt-in, ephemeral, limited to section and position, and owner-only',async()=>{
+  const {store,ask,start}=fixture();
+  await start();
+  const inspect=now=>administer(store.db,a.id,{action:'read'},now,fingerprint,a.id).players.find(p=>p.ref===b.id.slice(0,24));
+  assert.equal(inspect(1005000).live,undefined);
+  await ask(b,'activity',{section:'quizzes',step:3,answer:'never-store-this',text:'never-store-this'});
+  assert.deepEqual(inspect(1005000).live,{section:'quizzes',step:3,at:1005000});
+  assert.ok(!JSON.stringify(await ask(a)).includes('quizzes'));
+  assert.ok(!JSON.stringify(store.db).includes('never-store-this'));
+  await ask(b,'activity',{section:'play',step:2});
+  assert.deepEqual(inspect(1005000).live.game,{mode:'classic',answered:0});
+  await ask(b,'activity',{section:null});
+  assert.equal(inspect(1005000).live,undefined);
+  await ask(b,'activity',{section:'arbitrary input'});
+  assert.equal(inspect(1005000).live,undefined);
+  await ask(b,'activity',{section:'quizzes',step:500});
+  assert.equal(inspect(1005000).live.step,undefined);
+  assert.equal(inspect(1050000).live,undefined);
+  assert.equal(inspect(1065000).online,false);
 });

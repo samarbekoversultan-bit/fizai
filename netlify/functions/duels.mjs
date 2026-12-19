@@ -4,7 +4,7 @@ import { verifyFirebaseToken } from '../lib/firebase.mjs';
 import { transact } from '../lib/arena.mjs';
 
 import { socialActions } from '../lib/academy.mjs';
-const verbs = new Set([...socialActions, 'presence', 'rematch', 'challenge', 'state', 'search', 'invite', 'join', 'answer', 'cancel', 'forfeit', 'dismiss']);
+const verbs = new Set([...socialActions, 'activity', 'presence', 'rematch', 'challenge', 'state', 'search', 'invite', 'join', 'answer', 'cancel', 'forfeit', 'dismiss']);
 const json = (body, status = 200) => Response.json(body, {
   status, headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }
 });

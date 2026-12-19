@@ -161,6 +161,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <link rel="stylesheet" href="/duels.css">
     <link rel="stylesheet" href="/academy.css">
+    <link rel="stylesheet" href="/admin-tools.css">
 </head>
 <body class="bg-dark-900 text-gray-100 font-sans antialiased h-[100dvh] flex flex-col md:flex-row overflow-hidden">
 
@@ -330,6 +331,8 @@
                             <button onclick="openSettingsModal(); closeAccountMenu();" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-200 hover:bg-dark-700 transition-all">
                                 <i class="fa-solid fa-gear text-primary-light w-4"></i><span>Настройки профиля</span>
                             </button>
+                            <label class="at-share"><input type="checkbox" id="at-share"> Показывать активность администратору</label>
+                            <p class="at-hint">Только для этой вкладки. Администратор увидит раздел, номер вопроса и ход матча. Тексты и ответы скрыты. Статус «В сети» виден игрокам и администратору независимо от настройки.</p>
                             <button onclick="openAdminPanel(); closeAccountMenu();" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-amber-200 hover:bg-amber-500/10 transition-all">
                                 <i class="fa-solid fa-shield-halved text-amber-400 w-4"></i><span>Админ-панель</span>
                             </button>
@@ -798,7 +801,7 @@
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div>
                         <h3 class="text-xl md:text-2xl font-bold text-white">Админ-панель</h3>
-                        <p class="text-gray-400 text-sm mt-1">Сводка, вопросы квизов, отзывы, ELO и привилегии игроков</p>
+                        <p class="text-gray-400 text-sm mt-1">Игроки, активность, награды и управление FizAI</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button onclick="adminRefreshAll()" class="text-xs bg-dark-700 hover:bg-dark-600 text-gray-300 px-3 py-2 rounded-lg border border-dark-600 transition-all">
@@ -811,12 +814,41 @@
                 </div>
                 <div class="flex flex-wrap gap-2 text-[11px]">
                     <button type="button" onclick="adminScrollTo('admin-summary')" class="px-3 py-1.5 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-300 border border-dark-600 transition-all"><i class="fa-solid fa-chart-simple mr-1"></i>Сводка</button>
+                    <button type="button" onclick="adminScrollTo('at-live')" class="duel-tag duel-new">Сейчас на сайте</button>
+                    <button type="button" onclick="adminScrollTo('at-gifts')" class="duel-tag duel-new">Выдать награду</button>
                     <button type="button" onclick="adminScrollTo('admin-quiz-card')" class="px-3 py-1.5 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-300 border border-dark-600 transition-all"><i class="fa-solid fa-circle-question mr-1"></i>Вопросы квизов</button>
                     <button type="button" onclick="adminScrollTo('admin-reviews-card')" class="px-3 py-1.5 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-300 border border-dark-600 transition-all"><i class="fa-solid fa-star mr-1"></i>Отзывы</button>
                     <button type="button" onclick="adminScrollTo('admin-elo-card')" class="px-3 py-1.5 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-300 border border-dark-600 transition-all"><i class="fa-solid fa-bolt mr-1"></i>ELO игроков</button>
                     <button type="button" onclick="adminScrollTo('admin-activity-card')" class="px-3 py-1.5 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-300 border border-dark-600 transition-all"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Журнал</button>
                 </div>
                 <div id="admin-summary" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+                <div id="at-tools">
+                    <section id="at-live" class="at-box">
+                        <div class="at-bar"><h4>Сейчас на сайте <span id="at-count"></span></h4><span id="at-updated"></span></div>
+                        <p>Вошедшие игроки за последнюю минуту. Подробности видны только с разрешения игрока. Обновление каждые 6 секунд.</p>
+                        <div id="at-online"></div>
+                    </section>
+                    <section id="at-gifts" class="at-box">
+                        <h4>Награды Академии</h4>
+                        <form id="at-form">
+                            <label>Найти по нику или ID<input id="at-find" type="search" autocomplete="off" placeholder="Начни вводить ник"></label>
+                            <label>Получатель<select id="at-target" required></select></label>
+                            <div id="at-summary" class="at-wide"></div>
+                            <label>Награда<select id="at-kind">
+                                <option value="coins">FizCoins</option><option value="xp">Опыт сезона · XP</option>
+                                <option value="level">Поднять пропуск до уровня</option><option value="elo">ELO дуэлей</option>
+                                <option value="cups">Кубки</option><option value="medal">Медаль</option>
+                                <option value="item">Предмет</option><option value="collection">Все предметы</option>
+                            </select></label>
+                            <label id="at-number"><span>Количество</span><input id="at-amount" type="number" min="1" step="1" required value="1"></label>
+                            <label id="at-choice" hidden>Выбери награду<select id="at-item"></select></label>
+                            <p class="at-wide" id="at-help"></p>
+                            <button id="at-send" type="submit" disabled>Выдать</button>
+                        </form>
+                        <div role="status" id="at-message"></div>
+                        <details><summary>Журнал последних 100 выдач</summary><div id="at-log"></div></details>
+                    </section>
+                </div>
 
                 <div id="admin-quiz-card" class="bg-dark-800 border border-dark-600 rounded-2xl p-4 md:p-6 space-y-4 scroll-mt-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -954,7 +986,7 @@
 
                 <div class="bg-dark-800/70 border border-dark-600 rounded-2xl p-4 text-xs text-gray-400 leading-relaxed">
                     <p class="font-semibold text-gray-200 mb-1"><i class="fa-solid fa-circle-info text-primary-light mr-1"></i>Как открыть админ-панель</p>
-                    <p>Меню аккаунта → «Админ-панель», 7 быстрых кликов по логотипу FizAI или сочетание клавиш <span class="text-gray-200 font-semibold">Ctrl+Shift+A</span>. Для входа нужен пароль администратора; после выхода из аккаунта или нажатия «Выйти из админки» доступ снова закрывается.</p>
+                    <p>Меню аккаунта → «Админ-панель», 7 быстрых кликов по логотипу FizAI или Ctrl+Shift+A. Сервер проверяет привязанный аккаунт владельца.</p>
                 </div>
             </section>
 
@@ -1502,15 +1534,14 @@
                 return;
             }
             if (tabId === 'admin') {
-                var adminUnlocked = false;
-                try { adminUnlocked = localStorage.getItem('fizai_admin_unlocked') === '1'; } catch (e) {}
-                if (!adminUnlocked) {
+                if (!window.fizaiAdmin?.allowed()) {
                     if (typeof window.openAdminPanel === 'function') window.openAdminPanel();
                     return;
                 }
             }
             var prevTab = currentTab;
             currentTab = tabId;
+            window.fizaiAdmin?.navigate(tabId);
             if (tabId === 'admin') {
                 if (typeof window.adminRefreshAll === 'function') window.adminRefreshAll();
             }
@@ -2734,56 +2765,6 @@
         window.restartQuiz = function() { startQuiz(); };
 
         // ===== Админ-панель =====
-        // Пароль нигде не хранится в открытом виде — только его SHA-256-хеш
-        function _adminSha256(str) {
-            function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
-            var K = [
-                0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
-                0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
-                0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
-                0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
-                0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
-                0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
-                0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
-                0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
-            ];
-            var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
-            var bytes = new TextEncoder().encode(str);
-            var len = bytes.length;
-            var paddedLen = (((len + 9) + 63) >> 6) << 6;
-            var buf = new Uint8Array(paddedLen);
-            buf.set(bytes);
-            buf[len] = 0x80;
-            var dv = new DataView(buf.buffer);
-            var bitLen = len * 8;
-            dv.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000));
-            dv.setUint32(paddedLen - 4, bitLen >>> 0);
-            var w = new Uint32Array(64);
-            for (var off = 0; off < paddedLen; off += 64) {
-                var i;
-                for (i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4);
-                for (i = 16; i < 64; i++) {
-                    var w15 = w[i - 15], w2 = w[i - 2];
-                    var s0 = rotr(w15, 7) ^ rotr(w15, 18) ^ (w15 >>> 3);
-                    var s1 = rotr(w2, 17) ^ rotr(w2, 19) ^ (w2 >>> 10);
-                    w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
-                }
-                var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
-                for (i = 0; i < 64; i++) {
-                    var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
-                    var ch = (e & f) ^ (~e & g);
-                    var t1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
-                    var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
-                    var maj = (a & b) ^ (a & c) ^ (b & c);
-                    var t2 = (S0 + maj) >>> 0;
-                    h = g; g = f; f = e; e = (d + t1) >>> 0;
-                    d = c; c = b; b = a; a = (t1 + t2) >>> 0;
-                }
-                H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
-                H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
-            }
-            return H.map(function (x) { return ('00000000' + x.toString(16)).slice(-8); }).join('');
-        }
         function _adminEsc(v) {
             return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
                 return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
@@ -2876,6 +2857,7 @@
             if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         };
         window.adminRefreshAll = function () {
+            window.fizaiAdmin?.refresh();
             try { renderAdminList(); } catch (e) {}
             window.adminRenderSummary();
             window.adminRenderLog();
@@ -2899,41 +2881,10 @@
                 window.adminRenderSummary();
             });
         };
-        window.openAdminPanel = function () {
-            if (!(window.fizaiAuth && window.fizaiAuth.isSignedIn())) { openAuthModal('login'); return; }
-            let unlocked = false;
-            try { unlocked = localStorage.getItem('fizai_admin_unlocked') === '1'; } catch (e) {}
-            if (unlocked) { switchTab('admin'); return; }
-            const modal = document.getElementById('admin-modal');
-            const input = document.getElementById('admin-modal-password');
-            const msg = document.getElementById('admin-modal-msg');
-            if (input) input.value = '';
-            if (msg) { msg.classList.add('hidden'); msg.textContent = ''; }
-            if (modal) { modal.style.display = 'flex'; document.body.style.overflow = 'hidden'; if (input) setTimeout(function(){ input.focus(); }, 60); }
-        };
-        window.closeAdminModal = function() {
-            const modal = document.getElementById('admin-modal');
-            if (modal) { modal.style.display = 'none'; document.body.style.overflow = ''; }
-        };
-        window.submitAdminPassword = function() {
-            const input = document.getElementById('admin-modal-password');
-            const msg = document.getElementById('admin-modal-msg');
-            const entered = input ? input.value : '';
-            const ADMIN_PASSWORD_HASH = 'a401c3e07c5c9fe3997430da0646603d5de992e41f2bb44b97ddfc55c70f8443';
-            if (_adminSha256(entered) !== ADMIN_PASSWORD_HASH) {
-                if (msg) { msg.textContent = 'Неверный пароль.'; msg.classList.remove('hidden'); }
-                return;
-            }
-            closeAdminModal();
-            try { localStorage.setItem('fizai_admin_unlocked', '1'); } catch (e) {}
-            if (input) input.value = '';
-            switchTab('admin');
-        };
-        window.lockAdminPanel = function() {
-            try { localStorage.removeItem('fizai_admin_unlocked'); } catch (e) {}
-            window.closeAdminModal();
-            switchTab('dashboard');
-        };
+        window.openAdminPanel = () => window.fizaiAdmin?.open();
+        window.closeAdminModal = () => window.fizaiAdmin?.close();
+        window.submitAdminPassword = () => window.fizaiAdmin?.bind();
+        window.lockAdminPanel = () => window.fizaiAdmin?.lock();
         window.adminAddQuestion = function() {
             const grade = Number(document.getElementById('admin-grade').value);
             const q = document.getElementById('admin-q').value.trim();
@@ -6394,7 +6345,7 @@ Interface language: English. The whole app is now in English, so always answer t
                     if (!id) return Promise.reject(new Error('Отзыв не найден'));
                     const isMine = !!(currentUser && currentUser.uid === id);
                     let isAdmin = false;
-                    try { isAdmin = !!currentUser && localStorage.getItem('fizai_admin_unlocked') === '1'; } catch (e) {}
+                    isAdmin = !!currentUser && !!window.fizaiAdmin?.allowed();
                     if (!isMine && !isAdmin) return Promise.reject(new Error('Нет прав на удаление этого отзыва'));
                     return db.ref('stats/online').once('value').then(function (snap) {
                         const data = snap.val() || {};
@@ -6815,6 +6766,7 @@ Interface language: English. The whole app is now in English, so always answer t
 
             async function signOutUser() {
                 if (!currentUser) return;
+                window.fizaiAdmin?.stopSharing();
                 if (!confirm(tr('Выйти из аккаунта?', 'Sign out of your account?'))) return;
                 try {
                     await saveQueue.catch(function () {});
@@ -7244,6 +7196,7 @@ Interface language: English. The whole app is now in English, so always answer t
                     else localStorage.removeItem('fizai_last_auth_uid_v1');
                 } catch (e) {}
                 currentUser = user || null;
+                window.fizaiAdmin?.authChanged();
                 window.fizaiDuels?.authChanged();
                 if (window.fizaiElo && typeof window.fizaiElo.setCurrentUser === 'function') {
                     window.fizaiElo.setCurrentUser(currentUser);
@@ -7904,7 +7857,7 @@ Interface language: English. The whole app is now in English, so always answer t
                 const avatarByUid = {};
                 players.forEach(function (p) { if (p && p.uid) avatarByUid[p.uid] = p.avatar || ''; });
                 let adminUnlocked = false;
-                try { adminUnlocked = !!currentUser && localStorage.getItem('fizai_admin_unlocked') === '1'; } catch (e) {}
+                adminUnlocked = !!currentUser && !!window.fizaiAdmin?.allowed();
                 if (!all.length) {
                     el.innerHTML = '<p class="text-gray-500 text-sm col-span-full">Пока нет отзывов. Будьте первым!</p>';
                     if (typeof window.adminRenderReviews === 'function') window.adminRenderReviews();
@@ -8359,12 +8312,12 @@ Interface language: English. The whole app is now in English, so always answer t
                         <i class="fa-solid fa-shield-halved"></i>
                     </div>
                     <h3 class="text-lg font-bold text-white">Админ-панель</h3>
-                    <p class="text-xs text-gray-400 mt-1">Введите пароль админ-панели</p>
+                    <p id="at-access" class="text-xs text-gray-400 mt-1">Проверяем аккаунт…</p>
                 </div>
-                <input id="admin-modal-password" type="password" autocomplete="off" onkeydown="if (event.key === 'Enter') { event.preventDefault(); submitAdminPassword(); }" class="w-full bg-dark-900 border border-dark-600 rounded-xl px-4 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-amber-400 mb-3" placeholder="Пароль">
+                <input hidden id="admin-modal-password" type="password" maxlength="64" autocomplete="off" onkeydown="if (event.key === 'Enter') { event.preventDefault(); submitAdminPassword(); }" class="w-full bg-dark-900 border border-dark-600 rounded-xl px-4 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-amber-400 mb-3" placeholder="Одноразовый код владельца">
                 <p id="admin-modal-msg" class="hidden text-sm text-red-300 mb-3"></p>
-                <button onclick="submitAdminPassword()" class="w-full px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-dark-900 font-medium transition-all">
-                    Войти
+                <button hidden id="at-bind" onclick="submitAdminPassword()" class="w-full px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-dark-900 font-medium transition-all">
+                    Привязать аккаунт владельца
                 </button>
             </div>
         </div>
@@ -8409,5 +8362,6 @@ Interface language: English. The whole app is now in English, so always answer t
     </script>
     <script src="/academy.js"></script>
     <script src="/duels.js"></script>
+    <script src="/admin-tools.js"></script>
 </body>
 </html>
