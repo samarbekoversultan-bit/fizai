@@ -11,6 +11,7 @@ import { setEnvironmentContext } from '@netlify/blobs';
 import duels, { identify } from '../netlify/functions/duels.mjs';
 import { change, level, play, transact } from '../netlify/lib/arena.mjs';
 import { makeRound } from '../netlify/lib/questions.mjs';
+import { reward, season } from '../netlify/lib/academy.mjs';
 
 const a = identify('test-a'), b = identify('test-b'), c = identify('test-c');
 function fixture() {
@@ -585,4 +586,47 @@ test('activity is opt-in, ephemeral, limited to section and position, and owner-
   assert.equal(inspect(1005000).live.step,undefined);
   assert.equal(inspect(1050000).live,undefined);
   assert.equal(inspect(1065000).online,false);
+});
+
+test('staff keep their own progress but never occupy duel or season places and prizes',()=>{
+  const db={players:{},queue:{},games:{},last:{}};
+  const staff=['c94d5ce4a1ca0b0899dd574f','7c4690250726bcb399b97a0e'].map(prefix=>({id:prefix.padEnd(64,'0')}));
+  const players=Array.from({length:11},(_,i)=>identify('competitor-'+i));
+  const read=user=>play(db,user,{action:'state'},1000);
+  for (const [i,user] of [...staff,...players].entries()) {
+    read(user);
+    const p=db.players[user.id];
+    p.elo=2500-i;
+    p.wins=10;
+    p.club.xp=500-i;
+  }
+  for (const user of staff) {
+    const view=read(user);
+    assert.equal(view.position,0);
+    assert.equal(view.me.challenger,false);
+    assert.equal(view.me.elo,db.players[user.id].elo);
+    assert.equal(view.academy.place,0);
+    assert.equal(view.academy.xp,db.players[user.id].club.xp);
+    assert.ok(view.academy.people.some(p=>p.ref===user.id.slice(0,24)));
+  }
+  const first=read(players[0]), expected=players.slice(0,10).map(p=>p.id.slice(0,24));
+  assert.deepEqual(first.top.map(p=>p.ref),expected);
+  assert.deepEqual(first.academy.leaders.map(p=>p.ref),expected);
+  assert.equal(first.position,1);
+  assert.equal(first.academy.place,1);
+  assert.equal(read(players[10]).position,11);
+  db.clans.test={name:'Test',school:'Test',xp:0,wins:0};
+  const ids=[staff[0].id,players[0].id];
+  const game={ids,mode:'classic',ranked:true,grade:9,questions:[{answer:0,topic:['x']}],choices:[[0],[0]],done:{}};
+  for (const [i,id] of ids.entries()) {
+    db.players[id].club.clan='test';
+    assert.equal(reward(db,game,i,'draw',1000,1).xp,10);
+  }
+  assert.equal(db.clans.test.xp,10);
+  assert.equal(read(players[0]).academy.schools[0][1],10);
+  season(db,db.season.end);
+  for (const user of staff) assert.equal(db.players[user.id].club.prize,undefined);
+  assert.equal(db.players[players[0].id].club.prize.coins,500);
+  assert.equal(db.players[players[9].id].club.prize.place,10);
+  assert.equal(db.players[players[10].id].club.prize,undefined);
 });

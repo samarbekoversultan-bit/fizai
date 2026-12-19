@@ -1,5 +1,5 @@
-const CACHE_NAME = 'fizai-v10-admin';
-const PRECACHE = ['/', '/index.html', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/quiz-extra.js', '/duels.js', '/duels.css', '/academy.js', '/academy.css', '/admin-tools.js', '/admin-tools.css'];
+const CACHE_NAME = 'fizai-v11-standings';
+const PRECACHE = ['/', '/index.html', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/quiz-extra.js', '/standings.js', '/duels.js', '/duels.css', '/academy.js', '/academy.css', '/admin-tools.js', '/admin-tools.css'];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(

@@ -2,6 +2,7 @@ import { randomBytes, randomUUID, randomInt } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { ref, member, season, getPlayer, socialActions, social, reward, dashboard } from './academy.mjs';
 import { makeRound } from './questions.mjs';
+import eligible from '../../standings.js';
 
 export const LEVELS = [100, 501, 751, 901, 1051, 1201, 1351, 1531, 1751, 2001];
 export const level = elo => LEVELS.filter(min => elo >= min).length;
@@ -190,7 +191,7 @@ function snapshot(db, user, game, now, error, cmd) {
     if(cup?.live.includes(uid)) return view;
     view.academy=dashboard(db,uid,now,cmd.action==='inspect'?cmd.ref:null);
     const ranks = Object.entries(db.players)
-      .filter(([,p]) => placed(p))
+      .filter(([id,p]) => eligible(id) && placed(p))
       .sort(([a,x],[b,y]) => y.elo - x.elo || y.wins - x.wins || a.localeCompare(b));
     view.position = ranks.findIndex(([key]) => key === uid) + 1;
     view.me.challenger = view.me.level === 10 && view.position > 0 && view.position <= 1000;

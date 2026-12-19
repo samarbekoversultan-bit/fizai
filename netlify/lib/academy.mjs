@@ -1,3 +1,4 @@
+import eligible from '../../standings.js';
 // Public references only. Private identifiers never leave the arena.
 export const ref = id => id.slice(0,24);
 const DAY = 86400000, PERIOD = DAY * 30;
@@ -21,7 +22,7 @@ export const catalog = [
   ['legend','title','Легенда орбиты',0,'легендарный',50]
 ].map(([id,type,name,cost,rarity,level])=>({id,type,name,cost,rarity,level}));
 const text = (value,max) => typeof value==='string' ? Array.from(value.replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,' ').trim()).slice(0,max).join('') : '';
-const rank = db => Object.entries(db.players).filter(([,p])=>p.club?.xp>0)
+const rank = db => Object.entries(db.players).filter(([id,p])=>eligible(id) && p.club?.xp>0)
   .sort(([a,x],[b,y])=>y.club.xp-x.club.xp || a.localeCompare(b));
 export const member = p => p.club ??= {
   xp:0, balance:0, owned:[], wear:{}, history:[], streak:0, best:0, topics:{}, cups:0,
@@ -121,7 +122,7 @@ export function reward(db,g,i,status,now,points) {
   const bonus=progress(c,xp);
   const coins=bonus+(xp?correct*2:0);
   c.balance+=coins-bonus;
-  if(xp && db.clans[c.clan]) db.clans[c.clan].xp+=xp;
+  if(xp && db.clans[c.clan] && eligible(g.ids[i])) db.clans[c.clan].xp+=xp;
   if(g.ranked) {
     c.streak=win?c.streak+1:0;
     c.best=Math.max(c.best,c.streak);

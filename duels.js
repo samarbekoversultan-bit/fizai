@@ -32,13 +32,8 @@
 
   // Reuse the public profile directory already loaded by FizAI. No extra reads
   // during polling and no copies of names or photos in the match history.
-  const refs = new Map();
+  const { playerRef } = window.fizaiStandings;
   let directory = new Map(), revision = 0;
-  async function playerRef(uid) {
-    const bytes = new TextEncoder().encode('fizai-duel:' + uid);
-    const digest = await crypto.subtle.digest('SHA-256', bytes);
-    return Array.from(new Uint8Array(digest,0,12), n => n.toString(16).padStart(2,'0')).join('');
-  }
 
   async function profilesChanged() {
     if (!active() || !window.fizaiElo?.getPlayers || !window.crypto?.subtle) return;
@@ -46,16 +41,13 @@
     const players = window.fizaiElo.getPlayers();
     try {
       const entries = await Promise.all(players.map(async p => {
-        if (!refs.has(p.uid)) refs.set(p.uid, playerRef(p.uid));
-        return [await refs.get(p.uid), {name:p.name, avatar:p.avatar}];
+        return [await playerRef(p.uid), {name:p.name, avatar:p.avatar}];
       }));
       if (version !== revision) return;
       directory = new Map(entries);
       academy.refreshFound();
       paintProfiles();
-    } catch {
-      refs.clear();
-    }
+    } catch { /* Keep the last directory on a temporary lookup failure. */ }
   }
 
   const face = p => `<div class="d-face" data-face="${esc(p.ref)}"></div>`;

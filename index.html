@@ -162,6 +162,7 @@
     <link rel="stylesheet" href="/duels.css">
     <link rel="stylesheet" href="/academy.css">
     <link rel="stylesheet" href="/admin-tools.css">
+    <script src="/standings.js"></script>
 </head>
 <body class="bg-dark-900 text-gray-100 font-sans antialiased h-[100dvh] flex flex-col md:flex-row overflow-hidden">
 
@@ -4237,12 +4238,15 @@
             return { level: cur, next: next, progress: progress };
         }
 
+        function rankedQuizPlayers() {
+            return window.fizaiStandings.ranked(window.fizaiElo?.getPlayers?.() || []);
+        }
         function renderMyEloCard() {
             const el = document.getElementById('my-elo-card');
             if (!el) return;
             const loaded = window.fizaiElo && window.fizaiElo.isLoaded ? window.fizaiElo.isLoaded() : false;
             const me = (window.fizaiElo && window.fizaiElo.getMe) ? window.fizaiElo.getMe() : null;
-            const players = (window.fizaiElo && window.fizaiElo.getPlayers) ? window.fizaiElo.getPlayers() : [];
+            const players = rankedQuizPlayers();
             const idx = me ? players.findIndex(function (p) { return p.uid === me.uid; }) : -1;
             const rank = idx >= 0 ? idx + 1 : 0;
             if (!loaded) {
@@ -4285,7 +4289,7 @@
             if (!list) return;
             const countEl = document.getElementById('leaderboard-count');
             const loaded = window.fizaiElo && window.fizaiElo.isLoaded ? window.fizaiElo.isLoaded() : false;
-            const players = (window.fizaiElo && window.fizaiElo.getPlayers) ? window.fizaiElo.getPlayers() : [];
+            const players = rankedQuizPlayers();
             if (!loaded) {
                 list.innerHTML = `<div class="text-center text-gray-500 py-8 text-sm"><i class="fa-solid fa-spinner fa-spin mr-2"></i>${pick('Загружаем рейтинг...', 'Loading leaderboard...')}</div>`;
                 if (countEl) countEl.textContent = '';
@@ -4361,12 +4365,11 @@
             if (!modal || modal.style.display === 'none' || !playerProfileUid) return;
             const players = (window.fizaiElo && window.fizaiElo.getPlayers) ? window.fizaiElo.getPlayers() : [];
             const myUid = (window.fizaiElo && window.fizaiElo.getUid) ? window.fizaiElo.getUid() : '';
-            const idx = players.findIndex(function (p) { return p.uid === playerProfileUid; });
-            const p = idx >= 0 ? players[idx] : null;
+            const p = players.find(function (player) { return player.uid === playerProfileUid; });
             const isMe = !!myUid && playerProfileUid === myUid;
             const name = p ? p.name : pick('Игрок', 'Player');
             const elo = p ? p.elo : 0;
-            const rank = p ? idx + 1 : 0;
+            const rank = rankedQuizPlayers().findIndex(player => player.uid === playerProfileUid) + 1;
             const quizzes = p ? p.quizzes : 0;
             const best = p ? p.best : 0;
             const lvl = eloLevelInfo(elo);
@@ -4435,7 +4438,7 @@
                 const avgElo = players.length ? Math.round(totalElo / players.length) : 0;
                 const totalQuizzes = players.reduce(function (s, p) { return s + (Number(p.quizzes) || 0); }, 0);
                 const customAvatars = players.filter(function (p) { return fizaiAvatarIsImageValue(p.avatar); }).length;
-                const top = players.length ? players[0] : null;
+                const top = rankedQuizPlayers()[0];
                 const cards = [
                     { label: 'Игроков', value: players.length, icon: 'fa-users', color: 'text-primary-light' },
                     { label: 'Средний ELO', value: avgElo, icon: 'fa-bolt', color: 'text-amber-400' },
@@ -5900,7 +5903,9 @@ Interface language: English. The whole app is now in English, so always answer t
                 sortEloPlayers();
                 eloLoaded = true;
             }
-            function notifyElo() {
+            async function notifyElo() {
+                try { await window.fizaiStandings.prepare(eloPlayers); }
+                catch (err) { console.warn('Не удалось обновить места в рейтинге', err); }
                 window.fizaiDuels?.profilesChanged();
                 if (typeof window.renderLeaderboard === 'function') window.renderLeaderboard();
                 if (typeof window.renderPlayerProfile === 'function') window.renderPlayerProfile();
@@ -6367,8 +6372,7 @@ Interface language: English. The whole app is now in English, so always answer t
                     return db.ref('stats/online').once('value').then(function (snap) {
                         rebuildEloPlayers(snap.val() || {});
                         rebuildReviews(snap.val() || {});
-                        notifyElo();
-                        return eloPlayers.slice();
+                        return notifyElo().then(() => eloPlayers.slice());
                     }).catch(function (err) {
                         console.warn('ELO: не удалось обновить рейтинг:', err && err.message);
                         return eloPlayers.slice();
@@ -7390,7 +7394,7 @@ Interface language: English. The whole app is now in English, so always answer t
             function fillProfileElo() {
                 if (!currentUser) return;
                 const me = (window.fizaiElo && typeof window.fizaiElo.getMe === 'function') ? window.fizaiElo.getMe() : null;
-                const players = (window.fizaiElo && typeof window.fizaiElo.getPlayers === 'function') ? window.fizaiElo.getPlayers() : [];
+                const players = rankedQuizPlayers();
                 const idx = me ? players.findIndex(function (p) { return p.uid === me.uid; }) : -1;
                 const elo = me ? me.elo : 0;
                 const lvl = eloLevelInfo(elo);
